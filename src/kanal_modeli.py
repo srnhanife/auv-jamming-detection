@@ -68,7 +68,9 @@ def yol_genlikleri(R_m, f_khz, rl_dip_db=6.0, rl_yuzey_db=0.0, **geo):
     """
     Her yolun doğrusal genliği a_i = 10^(-TL_i/20).
     TL_i = TL(X_i) + N_i*RL_dip + M_i*RL_yüzey  (Y2: 1 yüzey, Y3: 1 dip yansıması)
-    Yüzey yansıması faz dönmesi (-1) ile modellenir.
+    Yüzey yansıması faz dönmesi (-1) ile modellenir. Not: simulasyon.py yansıyan
+    yollara her pakette U[0, 2pi) rastgele faz eklediğinden bu işaretin ayrı bir
+    etkisi yoktur; belirleyici olan yalnızca genliklerdir.
     """
     X = yol_uzunluklari(R_m, **geo)
     tl = iletim_kaybi(X, f_khz) + np.array([0.0, rl_yuzey_db, rl_dip_db])
