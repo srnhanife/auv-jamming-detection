@@ -56,13 +56,13 @@ def grup_benzet(senaryo, d_m, jsr_db, ortam, rl_dip_db, n_paket, rng):
     a = yol_genlikleri(d_m, FC_KHZ, rl_dip_db=rl_dip_db)
     ort_guc = np.sum(a ** 2)                               # rastgele fazlarda ortalama güç
     S_ort_db = SL + lin2db(ort_guc)                        # ortalama alınan sinyal (dB)
-    J_lin = db2lin(S_ort_db + jsr_db) if senaryo in ("S1", "S2", "S3") else 0.0
+    J_lin = db2lin(S_ort_db + jsr_db) if senaryo in ("S1", "S2", "S3", "S5") else 0.0
     N_lin = db2lin(NL)
 
     G = MAKS_GONDERIM
     p = np.arange(n_paket)
     # --- karıştırıcı çakışma oranı rho (paket x gönderim)
-    if senaryo == "S1":
+    if senaryo in ("S1", "S5"):
         rho = np.ones((n_paket, G))
     elif senaryo == "S2":
         rho = (rng.random((n_paket, G)) < S2_OLASILIK).astype(float)
@@ -72,6 +72,10 @@ def grup_benzet(senaryo, d_m, jsr_db, ortam, rl_dip_db, n_paket, rng):
         rho = np.zeros((n_paket, G))
     # bant dışı (16-20 kHz) karıştırma oranı: S1/S2 karıştırıcısı sinyal bandındadır (0); S3 tarar
     rho_dis = s3_rho(p, FC_DIS_KHZ) if senaryo == "S3" else np.zeros(n_paket)
+    # S5 (ek deney): geniş bantlı sabit karıştırıcı; 6-20 kHz boyunca düz spektrum,
+    # 4 kHz başına alıcıda aynı güç -> izleme bandı da tamamen kaplanır
+    if senaryo == "S5":
+        rho_dis = np.ones(n_paket)
     # --- çok yollu sönümleme (her gönderimde yansıyan yolların fazı rastgele) + gölgeleme
     faz = rng.uniform(0, 2 * np.pi, (n_paket, G, 2))
     h = a[0] + a[1] * np.exp(1j * faz[..., 0]) + a[2] * np.exp(1j * faz[..., 1])

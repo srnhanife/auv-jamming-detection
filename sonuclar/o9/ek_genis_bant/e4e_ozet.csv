@@ -1,0 +1,9 @@
+,,,makro_f1,makro_f1,far,far,duyarlilik_S5,duyarlilik_S5,far_S4,far_S4
+,,,mean,std,mean,std,mean,std,mean,std
+deney,model,oznitelik,,,,,,,,
+a) S5 eğitimde yok,PDR eşiği,F4,0.632,0.052,0.365,0.12,0.672,0.117,0.651,0.117
+a) S5 eğitimde yok,Random Forest,F1-F10,0.755,0.014,0.087,0.005,0.0,0.0,0.009,0.01
+a) S5 eğitimde yok,Random Forest,F10 hariç,0.742,0.037,0.328,0.075,0.897,0.045,0.676,0.223
+b) S5 eğitimde var,PDR eşiği,F4,0.629,0.052,0.398,0.113,0.71,0.151,0.706,0.081
+b) S5 eğitimde var,Random Forest,F1-F10,0.847,0.06,0.154,0.08,0.836,0.113,0.193,0.221
+b) S5 eğitimde var,Random Forest,F10 hariç,0.744,0.046,0.32,0.079,0.876,0.029,0.671,0.228
