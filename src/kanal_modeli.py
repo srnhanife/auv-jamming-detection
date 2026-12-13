@@ -52,6 +52,37 @@ def snr_db(d_m, f_khz, kaynak_seviyesi_db, bant_genisligi_hz, gemi=0.5, ruzgar_m
     return kaynak_seviyesi_db - TL - NL
 
 
+
+# ---------------------------------------------------------------------------
+# O9 eklemesi: sınırlı çok yollu yayılım (Çavuşlu vd., 2020, Denklem 15-18)
+# ---------------------------------------------------------------------------
+def yol_uzunluklari(R_m, H_m=100.0, hK_m=50.0, hA_m=50.0):
+    """Doğrudan (Y1), yüzeyden yansıyan (Y2) ve dipten yansıyan (Y3) yol uzunlukları [m]."""
+    x1 = np.hypot(hK_m - hA_m, R_m)
+    x2 = np.hypot(hK_m + hA_m, R_m)
+    x3 = np.hypot(2 * H_m - hK_m - hA_m, R_m)
+    return np.array([x1, x2, x3])
+
+
+def yol_genlikleri(R_m, f_khz, rl_dip_db=6.0, rl_yuzey_db=0.0, **geo):
+    """
+    Her yolun doğrusal genliği a_i = 10^(-TL_i/20).
+    TL_i = TL(X_i) + N_i*RL_dip + M_i*RL_yüzey  (Y2: 1 yüzey, Y3: 1 dip yansıması)
+    Yüzey yansıması faz dönmesi (-1) ile modellenir.
+    """
+    X = yol_uzunluklari(R_m, **geo)
+    tl = iletim_kaybi(X, f_khz) + np.array([0.0, rl_yuzey_db, rl_dip_db])
+    a = 10 ** (-tl / 20)
+    a[1] *= -1.0
+    return a
+
+
+def cok_yol_gecikmeleri(R_m, c=1500.0, **geo):
+    """Yansıyan yolların doğrudan yola göre gecikmesi [s]."""
+    X = yol_uzunluklari(R_m, **geo)
+    return (X - X[0]) / c
+
+
 if __name__ == "__main__":
     # Bu dosya doğrudan çalıştırılırsa kanal modelinin grafiklerini çizer.
     import os

@@ -1,0 +1,11 @@
+tohum 42 bitti (162 s)
+tohum 43 bitti (320 s)
+tohum 44 bitti (479 s)
+tohum 45 bitti (640 s)
+tohum 46 bitti (835 s)
+              makro_f1           far        far_S4        duyarlilik       
+                  mean    std   mean    std   mean    std       mean    std
+model                                                                      
+PDR eşiği        0.607  0.056  0.365  0.120  0.651  0.117      0.635  0.053
+Random Forest    0.893  0.020  0.084  0.010  0.009  0.009      0.893  0.066
+SVM              0.865  0.043  0.106  0.055  0.117  0.137      0.861  0.070

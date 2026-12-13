@@ -11,13 +11,19 @@ ve ileride makine öğrenmesiyle tespit için veri üreten Python kodlarını i�
 - [x] Normal haberleşme (S0) için BPSK simülasyonu ve teorik BER ile **doğrulama**
 - [x] Karıştırma senaryoları: S1 sabit, S2 rastgele aralıklı, S3 frekans taramalı
 - [x] Paket bazında ön veri kümesi (`sonuclar/on_veri.csv`)
-- [ ] Gecikme ölçütü, çok yollu yayılım (Bahar B2–B4)
-- [ ] Eşik tabanlı model, SVM ve Random Forest ile tespit (Bahar B5–B6)
+- [x] **O9 pilot deney:** çok yollu yayılım, S4 doğal bozulma, JSR ızgarası, ARQ ve gecikme,
+      10 paketlik pencere öznitelikleri (F1–F10), PDR eşiği + SVM + Random Forest, grup bazlı bölme, 5 tohum
+- [ ] Geniş bantlı karıştırma senaryosu, W / etiket eşiği / dip kaybı duyarlılık analizleri (Bahar)
 
 ## Klasör yapısı
 ```
 src/kanal_modeli.py   Kanal modeli (iletim kaybı, gürültü, SNR) + grafikler
-src/senaryolar.py     S0–S3 senaryoları, doğrulama, ön veri kümesi + grafikler
+src/senaryolar.py     S0–S3 senaryoları, doğrulama, ön veri kümesi + grafikler (O7)
+src/simulasyon.py     O9: paket düzeyinde benzetim (3 yol, S0–S4, JSR, ARQ, paket alanları)
+src/oznitelik.py      O9: 10 paketlik pencereler, F1–F10 öznitelikleri, pencere etiketi
+src/veri_uret.py      O9: parametre ızgarası ve veri kümesi üretimi
+src/deneyler.py       O9: E1–E5 deneyleri, model karşılaştırma, sonuç dosyaları
+sonuclar/o9/          O9 çıktıları (CSV, JSON, PNG); v1_F1-F8/ ilk deneme sonuçları
 sonuclar/             Üretilen grafikler (.png) ve veri (.csv)
 requirements.txt      Gerekli kütüphaneler
 ```
@@ -28,6 +34,8 @@ Python 3.10 veya üstü gerekir (geliştirmede 3.14.3 kullanıldı).
 py -m pip install -r requirements.txt
 py src/kanal_modeli.py
 py src/senaryolar.py
+py src/deneyler.py hizli     # O9 pilot, yalnızca tohum 42 (~3 dk)
+py src/deneyler.py           # O9 pilot, 5 tohum (~14 dk)
 ```
 Komutlar depo ana klasöründen çalıştırılmalıdır; çıktılar `sonuclar/` klasörüne yazılır.
 
@@ -62,6 +70,20 @@ Aşağıdaki değerler `py src/kanal_modeli.py` ve `py src/senaryolar.py` komutl
 - Toplam **2000 örnek** (paket): 500 normal (etiket 0), 1500 saldırı (etiket 1)
 - Sütunlar: `senaryo, paket, snr_db, sinr_db, hatali_bit, ber, teslim, etiket`
 - Not: Sınıflar dengesiz (1:3). Bahar döneminde model eğitiminde dikkate alınacak.
+
+## O9 Pilot Deney Sonuçları (5 tohum, grup bazlı test kümesi)
+| Yöntem | Makro F1 | FAR | FAR (S4) | Tahmin süresi |
+|---|---|---|---|---|
+| PDR eşiği | 0.607 ± 0.056 | 0.365 | 0.651 | 0.02 ms |
+| SVM | 0.865 ± 0.043 | 0.106 | 0.117 | 0.92 ms |
+| Random Forest | **0.893 ± 0.020** | **0.084** | **0.009** | 4.4 ms |
+
+- İlk denemede yalnızca F1–F8 (SNR, BER, PDR, gecikme, ilinti, farklar) kullanıldı; RF makro F1 0.572,
+  S4'te yanlış alarm %93.5 çıktı. Gauss gürültüsü gibi davranan karıştırıcı, artan ortam gürültüsünden
+  bu özniteliklerle ayırt edilemiyor. Bant içi gürültü tabanı (F9) ve komşu bantla farkı (F10) eklendi.
+- Rastgele pencere bölmesi RF F1'i 0.922'ye çıkarıyor (sızıntı etkisi, +2.9 puan).
+- S4 eğitimden çıkarılınca S4 yanlış alarmı %0.9 → %16.1.
+- Uyarı: F10 dar bantlı karıştırıcıya özgü bir ipucu olabilir; geniş bantlı karıştırma senaryosu eklenecek.
 
 ## Temel parametreler
 | Parametre | Değer |
@@ -107,5 +129,6 @@ Köşeli parantez içindeki numaralar, ara rapordaki (YYI-1063 Ara Rapor) kaynak
 
 ## Yapay Zekâ Kullanım Beyanı
 `src/kanal_modeli.py` ve `src/senaryolar.py` dosyalarının ilk sürümü YZ aracı (Claude, Anthropic) desteğiyle
-yazılmıştır. Kodun tamamı tarafımca okunmuş, çalıştırılmış ve sonuçları teorik değerlerle karşılaştırılarak
+yazılmıştır. O9 pilot deney dosyaları (`simulasyon.py`, `oznitelik.py`, `veri_uret.py`, `deneyler.py`) da Claude
+desteğiyle yazılmıştır. Kodun tamamı tarafımca okunmuş, çalıştırılmış ve sonuçları teorik değerlerle karşılaştırılarak
 kontrol edilmiştir. Parametre seçimleri ve yorumlar tarafıma aittir.

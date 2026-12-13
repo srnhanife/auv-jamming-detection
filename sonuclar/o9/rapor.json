@@ -1,0 +1,195 @@
+{
+ "E1": {
+  "alfa_12khz": 1.6447725762943222,
+  "snr_km": {
+   "1": 22.71635645963397,
+   "2": 16.556133948379923,
+   "3": 12.269992486250374,
+   "5": 5.652716089416401
+  },
+  "ber": [
+   {
+    "ebn0": 0,
+    "sim": 0.0785555,
+    "teorik": 0.07864960352514258,
+    "bagil_fark": 0.0011964907758562
+   },
+   {
+    "ebn0": 2,
+    "sim": 0.0374225,
+    "teorik": 0.03750612835892598,
+    "bagil_fark": 0.002229725183193402
+   },
+   {
+    "ebn0": 4,
+    "sim": 0.0124555,
+    "teorik": 0.01250081804073755,
+    "bagil_fark": 0.0036252060137080037
+   },
+   {
+    "ebn0": 6,
+    "sim": 0.0023975,
+    "teorik": 0.002388290780932807,
+    "bagil_fark": 0.003855987361637731
+   },
+   {
+    "ebn0": 8,
+    "sim": 0.000189,
+    "teorik": 0.00019090777407599314,
+    "bagil_fark": 0.00999317123269018
+   },
+   {
+    "ebn0": 10,
+    "sim": 3.5e-06,
+    "teorik": 3.872108215522035e-06,
+    "bagil_fark": 0.09609964257465049
+   }
+  ]
+ },
+ "tohumlar": [
+  42,
+  43,
+  44,
+  45,
+  46
+ ],
+ "hiperparametre": {
+  "42": {
+   "tau": 0.55,
+   "svm": {
+    "svm__C": "1",
+    "svm__gamma": "0.01",
+    "svm__kernel": "rbf"
+   },
+   "rf": {
+    "rf__max_depth": "10",
+    "rf__min_samples_leaf": "1",
+    "rf__n_estimators": "100"
+   }
+  },
+  "43": {
+   "tau": 0.65,
+   "svm": {
+    "svm__C": "10",
+    "svm__kernel": "linear"
+   },
+   "rf": {
+    "rf__max_depth": "10",
+    "rf__min_samples_leaf": "1",
+    "rf__n_estimators": "100"
+   }
+  },
+  "44": {
+   "tau": 0.65,
+   "svm": {
+    "svm__C": "1",
+    "svm__gamma": "0.01",
+    "svm__kernel": "rbf"
+   },
+   "rf": {
+    "rf__max_depth": "10",
+    "rf__min_samples_leaf": "1",
+    "rf__n_estimators": "100"
+   }
+  },
+  "45": {
+   "tau": 0.55,
+   "svm": {
+    "svm__C": "10",
+    "svm__kernel": "linear"
+   },
+   "rf": {
+    "rf__max_depth": "10",
+    "rf__min_samples_leaf": "1",
+    "rf__n_estimators": "100"
+   }
+  },
+  "46": {
+   "tau": 0.55,
+   "svm": {
+    "svm__C": "0.1",
+    "svm__kernel": "linear"
+   },
+   "rf": {
+    "rf__max_depth": "None",
+    "rf__min_samples_leaf": "1",
+    "rf__n_estimators": "300"
+   }
+  }
+ },
+ "veri": {
+  "42": {
+   "pencere": 23860,
+   "egitim": 16702,
+   "test": 7158,
+   "karistirma_orani": 0.2909471919530595,
+   "test_grubu": 42,
+   "egitim_grubu": 98
+  },
+  "43": {
+   "pencere": 23860,
+   "egitim": 16702,
+   "test": 7158,
+   "karistirma_orani": 0.2951802179379715,
+   "test_grubu": 42,
+   "egitim_grubu": 98
+  },
+  "44": {
+   "pencere": 23860,
+   "egitim": 16702,
+   "test": 7158,
+   "karistirma_orani": 0.2945515507124895,
+   "test_grubu": 42,
+   "egitim_grubu": 98
+  },
+  "45": {
+   "pencere": 23860,
+   "egitim": 16702,
+   "test": 7158,
+   "karistirma_orani": 0.29350377200335287,
+   "test_grubu": 42,
+   "egitim_grubu": 98
+  },
+  "46": {
+   "pencere": 23860,
+   "egitim": 16702,
+   "test": 7158,
+   "karistirma_orani": 0.2960603520536463,
+   "test_grubu": 42,
+   "egitim_grubu": 98
+  }
+ },
+ "maliyet": {
+  "PDR eşiği": {
+   "ms": 0.021174999915274384,
+   "kb": 0.0
+  },
+  "SVM": {
+   "ms": 0.915494999958355,
+   "kb": 437.333984375,
+   "destek_vektoru": 4451
+  },
+  "Random Forest": {
+   "ms": 4.416341000023749,
+   "kb": 5458.4482421875
+  }
+ },
+ "mcnemar_t42": {
+  "Random Forest - SVM": {
+   "n01": 314,
+   "n10": 286,
+   "p": 0.2703299665069826
+  },
+  "Random Forest - PDR eşiği": {
+   "n01": 418,
+   "n10": 1758,
+   "p": 1.1612072002378203e-194
+  },
+  "SVM - PDR eşiği": {
+   "n01": 366,
+   "n10": 1734,
+   "p": 3.2869950147463175e-212
+  }
+ },
+ "sure_s": 834.6738789081573
+}
