@@ -15,6 +15,22 @@
         <material><ambient>0 0.6 0.25 1</ambient><diffuse>0 0.7 0.3 1</diffuse></material></visual>
       <visual name="hidrofon"><pose>0.9 0 0.55 0 0 0</pose><geometry><cylinder><radius>0.12</radius><length>0.3</length></cylinder></geometry>
         <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.15 0.15 0.15 1</diffuse></material></visual>
+      <!-- hidrofon dizisi (alıcı): dikey çubuk üzerinde 4 eleman -->
+      <visual name="hidrofon_cubuk"><pose>0.3 0 1.1 0 0 0</pose>
+        <geometry><cylinder><radius>0.04</radius><length>1.4</length></cylinder></geometry>
+        <material><ambient>0.2 0.2 0.2 1</ambient><diffuse>0.3 0.3 0.3 1</diffuse></material></visual>
+      <visual name="hidrofon_0"><pose>0.3 0 0.55 0 0 0</pose>
+        <geometry><sphere><radius>0.11</radius></sphere></geometry>
+        <material><ambient>0.1 0.9 0.6 1</ambient><diffuse>0.2 1 0.7 1</diffuse><emissive>0.05 0.6 0.4 1</emissive></material></visual>
+      <visual name="hidrofon_1"><pose>0.3 0 0.90 0 0 0</pose>
+        <geometry><sphere><radius>0.11</radius></sphere></geometry>
+        <material><ambient>0.1 0.9 0.6 1</ambient><diffuse>0.2 1 0.7 1</diffuse><emissive>0.05 0.6 0.4 1</emissive></material></visual>
+      <visual name="hidrofon_2"><pose>0.3 0 1.25 0 0 0</pose>
+        <geometry><sphere><radius>0.11</radius></sphere></geometry>
+        <material><ambient>0.1 0.9 0.6 1</ambient><diffuse>0.2 1 0.7 1</diffuse><emissive>0.05 0.6 0.4 1</emissive></material></visual>
+      <visual name="hidrofon_3"><pose>0.3 0 1.60 0 0 0</pose>
+        <geometry><sphere><radius>0.11</radius></sphere></geometry>
+        <material><ambient>0.1 0.9 0.6 1</ambient><diffuse>0.2 1 0.7 1</diffuse><emissive>0.05 0.6 0.4 1</emissive></material></visual>
     </link>
   </model>
 </sdf>

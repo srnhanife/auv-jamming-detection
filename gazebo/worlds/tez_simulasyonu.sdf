@@ -198,5 +198,154 @@
         </visual>
       </link>
     </model>
+
+    <!-- Kayalık: alıcıdan 1,2 km, -30 derece yönünde; arkasında kalan yolu gölgeler -->
+    <include>
+      <uri>model://kayalik</uri>
+      <name>kayalik</name>
+      <pose>10.39 -6.0 -5.0 0 0 0</pose>
+    </include>
+
+    <!-- Balık sürüleri (betik tarafından hareket ettirilir) -->
+    <include><uri>model://balik_surusu</uri><name>balik_surusu_1</name><pose>10 4 -2.3 0 0 0</pose></include>
+    <include><uri>model://balik_surusu</uri><name>balik_surusu_2</name><pose>-20 -10 -2.7 0 0 0</pose></include>
+
+    <!-- Akustik paket görselleri: yeşil = ilk gönderimde teslim, turuncu = ARQ ile teslim, kırmızı = kayıp.
+         Betik her adımda son paketleri verici-alıcı hattı boyunca yerleştirir; kullanılmayanlar gizlenir. -->
+    <model name="paket_y_0"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_1"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_2"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_3"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_4"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_5"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_6"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_7"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_8"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_9"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_10"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_11"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_12"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_13"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_y_14"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>0.1 1 0.3 1</ambient><diffuse>0.1 1 0.3 1</diffuse><emissive>0.08 0.80 0.24 1</emissive></material></visual></link></model>
+    <model name="paket_t_0"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_1"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_2"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_3"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_4"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_5"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_6"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_7"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_8"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_9"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_10"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_11"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_12"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_13"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_t_14"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.6 0 1</ambient><diffuse>1 0.6 0 1</diffuse><emissive>0.80 0.48 0.00 1</emissive></material></visual></link></model>
+    <model name="paket_k_0"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_1"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_2"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_3"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_4"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_5"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_6"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_7"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_8"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_9"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_10"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_11"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_12"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_13"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
+    <model name="paket_k_14"><pose>0 0 -500 0 0 0</pose><link name="l"><gravity>false</gravity>
+      <visual name="v"><geometry><sphere><radius>0.2</radius></sphere></geometry>
+        <material><ambient>1 0.1 0.1 1</ambient><diffuse>1 0.1 0.1 1</diffuse><emissive>0.80 0.08 0.08 1</emissive></material></visual></link></model>
   </world>
 </sdf>

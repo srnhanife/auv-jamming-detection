@@ -49,8 +49,11 @@ def s3_rho(paket_no, fc_khz=FC_KHZ):
     return ort / S3_BANT
 
 
-def grup_benzet(senaryo, d_m, jsr_db, ortam, rl_dip_db, n_paket, rng):
-    """Bir koşul grubunu benzetir; paket bazında sözlük (sütun dizileri) döndürür."""
+def grup_benzet(senaryo, d_m, jsr_db, ortam, rl_dip_db, n_paket, rng, ek_kayip_db=0.0):
+    """Bir koşul grubunu benzetir; paket bazında sözlük (sütun dizileri) döndürür.
+    ek_kayip_db: verici-alıcı yolundaki engellerin (balık sürüsü, kaya gölgesi) ek kaybı; yalnızca
+    gazebo/canli_analiz.py kullanır, varsayılan 0 olduğundan tez deneylerinin sonuçları değişmez.
+    JSR, engelsiz ortalama sinyale göre tanımlı kalır."""
     gemi, ruzgar = ORTAMLAR[ortam]
     NL = ortam_gurultusu(FC_KHZ, gemi, ruzgar) + 10 * np.log10(B_HZ)
     a = yol_genlikleri(d_m, FC_KHZ, rl_dip_db=rl_dip_db)
@@ -79,7 +82,7 @@ def grup_benzet(senaryo, d_m, jsr_db, ortam, rl_dip_db, n_paket, rng):
     # --- çok yollu sönümleme (her gönderimde yansıyan yolların fazı rastgele) + gölgeleme
     faz = rng.uniform(0, 2 * np.pi, (n_paket, G, 2))
     h = a[0] + a[1] * np.exp(1j * faz[..., 0]) + a[2] * np.exp(1j * faz[..., 1])
-    S_db = SL + lin2db(np.abs(h) ** 2) + rng.normal(0, GOLGELEME_DB, (n_paket, G))
+    S_db = SL + lin2db(np.abs(h) ** 2) + rng.normal(0, GOLGELEME_DB, (n_paket, G)) - ek_kayip_db
     S_lin = db2lin(S_db)
     snr_gercek = S_db - NL
     sinr_gercek = lin2db(S_lin / (N_lin + rho * J_lin))

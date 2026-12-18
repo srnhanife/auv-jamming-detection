@@ -12,6 +12,20 @@ ikinci pencere ise analiz grafiklerini çizer.
   - Sarı dokulu araç vericidir ve 1,5–2,5 km arasında gidip gelir.
   - Beyaz gövdeli, yeşil bantlı araç alıcıdır ve merkezde durur. Üstünde bir yüzey şamandırası vardır.
   - Koyu gri gövdeli, kırmızı bantlı araç saldırgandır.
+- **Akustik donanım:**
+  - Vericinin burnunun üstünde sarı-beyaz bir akustik modem var.
+  - Alıcının sırtında 4 elemanlı yeşil bir hidrofon dizisi var.
+  - Saldırganın sırtında kırmızı bir verici dizisi var.
+- **Akustik paketler:** verici–alıcı hattı boyunca akan küreler gösterilir. Kürelerin rengi paketin durumunu gösterir.
+  - Yeşil: ilk gönderimde teslim edildi.
+  - Turuncu: ARQ yeniden iletimiyle teslim edildi.
+  - Kırmızı: kayboldu. Kayıp paket hattan sapıp dibe düşer.
+- **Balık sürüleri ve kayalık:** bunlar akustik yolla etkileşir.
+  - Bir balık sürüsü verici–alıcı yolunu keserse o yola −3 dB ek kayıp uygulanır.
+  - Bir sürü saldırgan–alıcı yolunu keserse bu kayıp karıştırıcıya uygulanır, yani JSR düşer.
+  - Kayalık (1,2 km, −30°) doğrudan yolu keserse −8 dB akustik gölge uygulanır.
+  - Bu değerler gösterim amaçlı varsayımlardır: `canli_analiz.py` içindeki `BALIK_KAYIP_DB` ve `KAYA_KAYIP_DB`.
+  - Tez deneylerinde ek kayıp 0'dır, bu yüzden pilot sonuçlar değişmez.
 - Deniz tabanı dalgalı kum ve kayalardan oluşur. Kamera su altından bakar; yüzey yarı saydam tavan olarak görünür.
 - Karıştırıcı açıkken saldırganın çevresinde kırmızı saydam bir etki küresi çıkar.
 - Alıcının üstündeki küçük ışık yeşilse durum normaldir. RF alarm verince kırmızı ve haleli olur.

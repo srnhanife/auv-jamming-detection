@@ -74,6 +74,15 @@ W = 10                        # pencere uzunluğu (paket)
 OLCEK_XY, OLCEK_Z = 100.0, 20.0   # yalnızca görsel ölçek (Gazebo metresi başına gerçek metre)
 GIZLI = (0.0, 0.0, -10000.0)
 ALARM_ESIK = 0.5
+from collections import deque
+
+# Ortam nesneleri ve akustik etkileri (gösterim amaçlı varsayımlar; değerler literatürle doğrulanmalıdır)
+KAYALIK = (1039.2, -600.0, 180.0)     # x, y, yarıçap (m); dünyadaki 'kayalik' modeliyle aynı yer
+KAYA_KAYIP_DB = 8.0                   # kayalık doğrudan yolu kestiğinde ek kayıp (akustik gölge)
+BALIK_YARICAP = 250.0                 # sürü yarıçapı (m)
+BALIK_KAYIP_DB = 3.0                  # yol sürünün içinden geçerse ek kayıp (yüzme kesesi saçılması/soğurma)
+SURULER = [("balik_surusu_1", (1100.0, 250.0), 450.0, 90),    # ad, yörünge merkezi, yarıçapı (m), periyot (adım)
+           ("balik_surusu_2", (-1800.0, -1400.0), 900.0, 140)]
 
 ADLAR = {"S0": "S0 Normal haberleşme", "S1": "S1 Sabit karıştırma", "S2": "S2 Rastgele aralıklı",
          "S3": "S3 Frekans taramalı", "S4": "S4 Normal (fırtınalı)", "S5": "S5 Geniş bant"}
@@ -229,6 +238,46 @@ def saldirgan_konum(bas, bit, oran):
 def verici_konum(adim):
     """Verici 1,5-2,5 km arasında ileri geri gider (120 adımda bir tur)."""
     return 2000 + 500 * math.sin(2 * math.pi * adim / 120.0), 300.0
+
+
+def suru_konum(i, adim):
+    ad, (cx, cy), r, T = SURULER[i]
+    a = 2 * math.pi * adim / T + i * 2.0
+    return cx + r * math.cos(a), cy + r * math.sin(a), a + math.pi / 2
+
+
+def _nokta_dogru(px, py, ax, ay, bx, by):
+    """(px,py) noktasının [a,b] doğru parçasına uzaklığı (m)."""
+    dx, dy = bx - ax, by - ay
+    u = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / max(dx * dx + dy * dy, 1e-9)))
+    return math.hypot(px - (ax + u * dx), py - (ay + u * dy))
+
+
+def yol_engeli(ax, ay, bx, by, suruler):
+    """a -> b yatay yolunu kesen engellerin toplam ek kaybı (dB) ve adları."""
+    kayip, adlar = 0.0, []
+    if _nokta_dogru(KAYALIK[0], KAYALIK[1], ax, ay, bx, by) < KAYALIK[2]:
+        kayip += KAYA_KAYIP_DB; adlar.append(f"kayalık -{KAYA_KAYIP_DB:.0f} dB")
+    for k, (sx, sy) in enumerate(suruler):
+        if _nokta_dogru(sx, sy, ax, ay, bx, by) < BALIK_YARICAP:
+            kayip += BALIK_KAYIP_DB; adlar.append(f"balık sürüsü {k+1} -{BALIK_KAYIP_DB:.0f} dB")
+    return kayip, adlar
+
+
+def paket_pozlari(gecmis, tx, ty):
+    """Son 3 adımın paketlerini verici->alıcı hattı boyunca yerleştirir (yeşil/turuncu/kırmızı havuzlar)."""
+    sayac, poz = {"y": 0, "t": 0, "k": 0}, []
+    for yas, durumlar in enumerate(reversed(gecmis)):          # yas 0 = en yeni (vericiye yakın)
+        for i, d in enumerate(durumlar):
+            f = 0.12 + 0.3 * yas + 0.045 * i
+            x, y, z = tx * (1 - f), ty * (1 - f), -DERINLIK + 6 * math.sin(3 * f * math.pi)
+            if d == "k" and yas >= 1:                            # kaybolan paket hattan sapıp dibe düşer
+                x += 120 * yas; y -= 150 * yas; z -= 18 * yas
+            if sayac[d] < 15:
+                poz.append((f"paket_{d}_{sayac[d]}", x, y, z)); sayac[d] += 1
+    for d in sayac:
+        poz += [(f"paket_{d}_{j}", *GIZLI) for j in range(sayac[d], 15)]
+    return poz
 
 
 def ascii(s):
@@ -439,6 +488,7 @@ class WebPanel:
                             else (bool(v) if isinstance(v, (bool, np.bool_)) else v)) for k, v in son.items()},
                 "seri": seri, "fazlar": fazlar, "tablo": tablo, "iz": iz, "adlar": ADLAR, "tau": self.tau,
                 "ref_pdr": self.ref_pdr, "sayac": sayac, "bitti": bitti,
+                "kaya": list(KAYALIK), "balik_r": BALIK_YARICAP,
                 "km": {"rf": _km(d.etiket, d.rf), "pdr": _km(d.etiket, d.pdr_t)}}
         with self.kilit:
             self.durum = veri
@@ -453,6 +503,7 @@ def main():
         gz.halkalar()
     panel = Panel()
     web = WebPanel(ARG.port, float(pdr.tau), 0.80) if ARG.panel == "web" else None
+    paket_gecmis = deque(maxlen=3)
     fazlar, sayac = [], {"gonderilen": 0, "ilk_kayip": 0, "kurtarilan": 0, "kalici": 0, "yeniden": 0, "pencere": 0}
     rng = np.random.default_rng(ARG.tohum)
     K = []                                  # pencere kayıtları
@@ -476,11 +527,17 @@ def main():
                     d, dj = math.hypot(tx, ty), math.hypot(jx, jy)
                     acik = s in ("S1", "S2", "S3", "S5")
                     jsr = float(np.clip(alinan_guc(SL_J, dj) - alinan_guc(SL, d), -30, 10))
+                    suruler = [suru_konum(q, kip)[:2] for q in range(len(SURULER))]
+                    ek_s, engel_s = yol_engeli(tx, ty, 0, 0, suruler)
+                    ek_j, engel_j = yol_engeli(jx, jy, 0, 0, suruler) if acik else (0.0, [])
                     # S3'ün tarama evresi paket sırasına bağlı: sürekliliği korumak için ofset
                     n = (ofset % 25) + ADIM_PAKET if s == "S3" else ADIM_PAKET
-                    k = grup_benzet(s, d, jsr, ortam, RL_DIP, n, rng)
+                    # engeller: sinyal yolundaki kayıp S'yi, saldırgan yolundaki kayıp J'yi düşürür
+                    k = grup_benzet(s, d, jsr - ek_j, ortam, RL_DIP, n, rng, ek_kayip_db=ek_s)
                     k = {a: np.asarray(v)[-ADIM_PAKET:] for a, v in k.items()}
                     ofset += ADIM_PAKET
+                    paket_gecmis.append(["y" if a_ else ("t" if b_ else "k")
+                                         for a_, b_ in zip(k["ilk_gonderim_ok"], k["teslim"])])
                     sayac["gonderilen"] += ADIM_PAKET
                     sayac["ilk_kayip"] += int(ADIM_PAKET - k["ilk_gonderim_ok"].sum())
                     sayac["kurtarilan"] += int(((k["teslim"] == 1) & (k["ilk_gonderim_ok"] == 0)).sum())
@@ -507,6 +564,9 @@ def main():
                              "teslim": float(np.mean(tampon["teslim"])), "gecikme": float(np.mean(tampon["gecikme_s"])),
                              "gonderim": float(np.mean(tampon["gonderim"]))}
                     kayit["kayip_db"] = kayit["snr"] - kayit["sinr"]
+                    kayit.update({"engel_s_db": ek_s, "engel_j_db": ek_j,
+                                  "engel_s": ", ".join(engel_s), "engel_j": ", ".join(engel_j),
+                                  "b1x": suruler[0][0], "b1y": suruler[0][1], "b2x": suruler[1][0], "b2y": suruler[1][1]})
                     K.append(kayit)
                     sayac["pencere"] += 1
                     if web is not None:
@@ -522,6 +582,10 @@ def main():
                                   ("etki_alani", *((jx, jy, -DERINLIK) if acik else GIZLI)),
                                   ("durum_alarm", *((0, 0, -DERINLIK + 18) if kayit["rf"] else GIZLI)),
                                   ("durum_normal", *(GIZLI if kayit["rf"] else (0, 0, -DERINLIK + 18)))]
+                        for q in range(len(SURULER)):
+                            bx, by, byaw = suru_konum(q, kip)
+                            pozlar.append((SURULER[q][0], bx, by, -DERINLIK + (4 if q == 0 else -6), byaw))
+                        pozlar += paket_pozlari(paket_gecmis, tx, ty)
                         gz.guncelle(pozlar, kayit, kip)
                     if panel.kapandi:
                         raise KeyboardInterrupt

@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<!-- Tabandan ~18 m derinliğe kadar yükselen kayalık (yarıçap ~150 m). Araçlar 50 m derinlikte olduğundan
+     kayalığın arkasında kalan yol için doğrudan yol gölgelenir (canli_analiz.py: KAYA_KAYIP_DB). -->
+<sdf version="1.8">
+  <model name="kayalik">
+    <static>true</static>
+    <link name="link">
+      <visual name="v">
+        <geometry><mesh><uri>model://kayalik/meshes/kayalik.obj</uri></mesh></geometry>
+        <material><ambient>0.22 0.22 0.24 1</ambient><diffuse>0.36 0.35 0.34 1</diffuse><specular>0.1 0.1 0.1 1</specular></material>
+      </visual>
+    </link>
+  </model>
+</sdf>

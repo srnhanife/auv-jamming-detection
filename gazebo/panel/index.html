@@ -78,7 +78,7 @@
     <div class="kpi"><div class="e">Saldırgan mesafesi</div><div class="d" id="k_dj">–</div><div class="a" id="k_d">verici –</div></div>
     <div class="kpi"><div class="e">JSR</div><div class="d" id="k_jsr">–</div><div class="a" id="k_jsra">karıştırıcı –</div></div>
     <div class="kpi"><div class="e">SINR</div><div class="d" id="k_sinr">–</div><div class="a" id="k_snr">SNR –</div></div>
-    <div class="kpi"><div class="e">Karıştırma kaybı</div><div class="d" id="k_kayip">–</div><div class="a">SNR − SINR</div></div>
+    <div class="kpi"><div class="e">Karıştırma kaybı</div><div class="d" id="k_kayip">–</div><div class="a" id="k_engel">SNR − SINR</div></div>
     <div class="kpi"><div class="e">PDR (ilk gönderim)</div><div class="d" id="k_pdr">–</div><div class="a" id="k_pdra">normal –</div></div>
     <div class="kpi"><div class="e">ARQ sonrası teslim</div><div class="d" id="k_arq">–</div><div class="a" id="k_kazanc">ARQ kazancı –</div></div>
     <div class="kpi"><div class="e">Paket gecikmesi</div><div class="d" id="k_gec">–</div><div class="a" id="k_gona">gönderim/paket –</div></div>
@@ -87,7 +87,7 @@
 
   <section class="izgara">
     <div class="kart"><h2>Konum <span class="acik">alıcı merkezde · halkalar 1/2/3/5/8 km</span></h2><canvas id="harita" height="330"></canvas>
-      <div class="lejant"><span><i style="background:var(--yesil)"></i>alıcı</span><span><i style="background:var(--sari)"></i>verici</span><span><i style="background:var(--kirmizi)"></i>saldırgan</span></div></div>
+      <div class="lejant"><span><i style="background:var(--yesil)"></i>alıcı</span><span><i style="background:var(--sari)"></i>verici</span><span><i style="background:var(--kirmizi)"></i>saldırgan</span><span><i style="background:#7dd3fc"></i>balık sürüsü</span><span><i style="background:#6b7280"></i>kayalık</span></div></div>
     <div class="kart"><h2>Kanal kalitesi <span class="acik">dB · kırmızı alan = karıştırmanın yediği pay</span></h2><canvas id="g_kanal" height="330"></canvas>
       <div class="lejant"><span><i style="background:#94a3b8"></i>SNR (karıştırmasız)</span><span><i style="background:var(--mavi)"></i>SINR</span><span><i style="background:var(--kirmizi)"></i>JSR</span></div></div>
     <div class="kart"><h2>Paket teslimi <span class="acik">10 paketlik pencere</span></h2><canvas id="g_paket" height="330"></canvas>
@@ -120,7 +120,7 @@
       <tbody id="tablo"></tbody></table>
   </section>
 </main>
-<footer>Fizik ve sınıflandırma hesapları tez kodundadır (src/simulasyon.py, src/oznitelik.py); Gazebo yalnızca konumu ve durumu görselleştirir. JSR geometriden: SL = 150 dB, SL<sub>J</sub> = 145 dB. Gerçek etiket, pencerede karıştırıcının sinyal bandında olduğu paket oranının ≥ 0,5 olmasıdır.</footer>
+<footer>Fizik ve sınıflandırma hesapları tez kodundadır (src/simulasyon.py, src/oznitelik.py); Gazebo yalnızca konumu ve durumu görselleştirir. JSR geometriden: SL = 150 dB, SL<sub>J</sub> = 145 dB. Balık sürüsü yolu keserse o yola −3 dB, kayalık doğrudan yolu keserse −8 dB ek kayıp uygulanır (gösterim amaçlı varsayım). Gerçek etiket, pencerede karıştırıcının sinyal bandında olduğu paket oranının ≥ 0,5 olmasıdır.</footer>
 
 <script>
 const RENK={S0:"#22c55e",S1:"#ef4444",S2:"#f59e0b",S3:"#a78bfa",S4:"#38bdf8",S5:"#ec4899"};
@@ -167,6 +167,11 @@ function harita(c,d){
   const P=(a,b)=>[cx+a*olc,cy-b*olc];
   if(d.iz&&d.iz.length){x.strokeStyle="rgba(239,68,68,.35)";x.lineWidth=1.5;x.beginPath();d.iz.forEach((p,i)=>{const [a,b]=P(p[0],p[1]);i?x.lineTo(a,b):x.moveTo(a,b);});x.stroke();}
   const s=d.son,[jx,jy]=P(s.jx,s.jy),[tx,ty]=P(s.tx,s.ty);
+  if(d.kaya){const [kx,ky]=P(d.kaya[0],d.kaya[1]);x.fillStyle="#6b7280";x.strokeStyle="#9ca3af";x.lineWidth=1;
+    x.beginPath();x.arc(kx,ky,Math.max(d.kaya[2]*olc,4),0,7);x.fill();x.stroke();x.fillStyle="#9ca3af";x.font="10px Segoe UI";x.fillText("kayalık",kx+7,ky+3);}
+  [[s.b1x,s.b1y],[s.b2x,s.b2y]].forEach((b,i)=>{if(b[0]==null)return;const [bx,by]=P(b[0],b[1]);
+    x.fillStyle="rgba(125,211,252,.22)";x.strokeStyle="rgba(125,211,252,.8)";x.setLineDash([3,3]);x.beginPath();x.arc(bx,by,d.balik_r*olc,0,7);x.fill();x.stroke();x.setLineDash([]);
+    x.fillStyle="#7dd3fc";x.font="10px Segoe UI";x.fillText("balık "+(i+1),bx+d.balik_r*olc+2,by+3);});
   if(s.jammer_acik){const g=x.createRadialGradient(jx,jy,2,jx,jy,1000*olc*2);g.addColorStop(0,"rgba(239,68,68,.45)");g.addColorStop(1,"rgba(239,68,68,0)");
     x.fillStyle=g;x.beginPath();x.arc(jx,jy,1000*olc*2,0,7);x.fill();
     x.strokeStyle="rgba(239,68,68,.8)";x.setLineDash([5,5]);x.lineWidth=1.5;x.beginPath();x.moveTo(jx,jy);x.lineTo(cx,cy);x.stroke();x.setLineDash([]);}
@@ -196,6 +201,8 @@ async function yenile(){
   $("k_jsra").textContent=s.jammer_acik?"karıştırıcı açık":"karıştırıcı kapalı";
   $("k_sinr").innerHTML=f(s.sinr,1)+"<small>dB</small>";$("k_snr").textContent="SNR "+f(s.snr,1)+" dB";
   $("k_kayip").innerHTML=f(s.kayip_db,1)+"<small>dB</small>";$("k_kayip").className="d "+sinif(s.kayip_db,1,6,true);
+  const eng=[];if(s.engel_s)eng.push("sinyal yolu: "+s.engel_s);if(s.engel_j)eng.push("saldırgan yolu: "+s.engel_j);
+  $("k_engel").innerHTML=eng.length?'<span style="color:#7dd3fc">'+eng.join(" · ")+'</span>':"SNR − SINR · yolda engel yok";
   $("k_pdr").textContent=f(s.pdr,2);$("k_pdr").className="d "+sinif(s.pdr,0.7,0.4);$("k_pdra").textContent="normal ortamda ≈ "+f(d.ref_pdr,2);
   $("k_arq").textContent=f(s.teslim,2);$("k_arq").className="d "+sinif(s.teslim,0.9,0.6);$("k_kazanc").textContent="ARQ kazancı "+fs(s.teslim-s.pdr,2);
   $("k_gec").innerHTML=f(s.gecikme,2)+"<small>s</small>";$("k_gona").textContent=f(s.gonderim,2)+" gönderim / paket";
