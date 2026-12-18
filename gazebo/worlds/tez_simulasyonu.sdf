@@ -31,7 +31,7 @@
         <scene>scene</scene>
         <ambient_light>0.3 0.32 0.35</ambient_light>
         <background_color>0.02 0.12 0.22</background_color>
-        <camera_pose>-104 -20 -0.8 0 0.12 0.6</camera_pose>
+        <camera_pose>-112 -12 -1.0 0 0.1 0.5</camera_pose>
       </plugin>
       <plugin filename="WorldControl" name="World control">
         <ignition-gui>
@@ -108,7 +108,7 @@
       <static>true</static>
       <link name="link">
         <visual name="v">
-          <geometry><box><size>200 200 0.05</size></box></geometry>
+          <geometry><box><size>240 240 0.05</size></box></geometry>
           <transparency>0.55</transparency>
           <material>
             <ambient>0.15 0.45 0.65 1</ambient>
@@ -136,22 +136,42 @@
     <include>
       <uri>model://tethys_alici</uri>
       <name>alici_auv</name>
-      <pose>-90 -10 -2.5 0 0 0</pose>
+      <pose>-100 0 -2.5 0 0 0</pose>
     </include>
 
     <!-- VERİCİ AUV (görevde lider) -->
     <include>
       <uri>model://tethys_verici</uri>
       <name>verici_auv</name>
-      <pose>-75 -10 -2.5 0 0 0</pose>
+      <pose>-85 0 -2.5 0 0 0</pose>
     </include>
 
-    <!-- SALDIRGAN (karıştırıcı) AUV -->
-    <include>
-      <uri>model://tethys_saldirgan</uri>
-      <name>saldirgan_auv</name>
-      <pose>10 0 -2.5 0 0 0</pose>
-    </include>
+    <!-- SALDIRGAN AUV'ler (görevde rota boyunca): S1 sabit (dönüş noktasında), S2 rastgele aralıklı,
+         S3 frekans taramalı, S5 geniş bantlı -->
+    <include><uri>model://tethys_saldirgan</uri><name>saldirgan_auv</name><pose>35 10 -2.5 0 0 0</pose></include>
+    <include><uri>model://tethys_saldirgan</uri><name>saldirgan_s2</name><pose>-23 13 -2.5 0 0 0</pose></include>
+    <include><uri>model://tethys_saldirgan</uri><name>saldirgan_s3</name><pose>2 -14 -2.5 0 0 0</pose></include>
+    <include><uri>model://tethys_saldirgan</uri><name>saldirgan_s5</name><pose>76 -33 -2.5 0 0 0</pose></include>
+
+    <!-- Fırtınalı bölge (S4): yüzeyde koyu, çalkantılı görünüm; burada ortam gürültüsü yüksek -->
+    <model name="firtina_bolgesi">
+      <static>true</static>
+      <link name="link">
+        <visual name="yuzey"><pose>-55 0 -0.3 0 0 0</pose>
+          <geometry><box><size>16 60 0.6</size></box></geometry>
+          <transparency>0.45</transparency>
+          <material><ambient>0.25 0.28 0.32 1</ambient><diffuse>0.35 0.38 0.42 1</diffuse></material></visual>
+        <visual name="kopuk1"><pose>-58 -6 0.1 0 0 0.4</pose>
+          <geometry><box><size>5 1.2 0.2</size></box></geometry>
+          <material><ambient>0.9 0.9 0.95 1</ambient><diffuse>0.95 0.95 1 1</diffuse></material></visual>
+        <visual name="kopuk2"><pose>-52 5 0.1 0 0 -0.3</pose>
+          <geometry><box><size>6 1.0 0.2</size></box></geometry>
+          <material><ambient>0.9 0.9 0.95 1</ambient><diffuse>0.95 0.95 1 1</diffuse></material></visual>
+        <visual name="kopuk3"><pose>-56 14 0.1 0 0 0.1</pose>
+          <geometry><box><size>4 0.8 0.2</size></box></geometry>
+          <material><ambient>0.9 0.9 0.95 1</ambient><diffuse>0.95 0.95 1 1</diffuse></material></visual>
+      </link>
+    </model>
 
     <!-- Karıştırıcı açıkken saldırganın çevresinde görünen etki küresi (1 km yarıçap, görsel).
          Kapalıyken betik bunu tabanın altına taşır. -->
@@ -199,16 +219,16 @@
       </link>
     </model>
 
-    <!-- Kayalık: görev rotasının altında (-4,5 km, -1 km); tepesi ~72 m derinlikte, konvoy 50 m'den üstünden geçer -->
+    <!-- Kayalık: görev rotasının altında (-7,3 km, 0); tepesi ~72 m derinlikte, konvoy 50 m'den üstünden geçer -->
     <include>
       <uri>model://kayalik</uri>
       <name>kayalik</name>
-      <pose>-45 -10 -5.0 0 0 0</pose>
+      <pose>-73 0 -5.0 0 0 0</pose>
     </include>
 
     <!-- Balık sürüleri (betik tarafından hareket ettirilir) -->
-    <include><uri>model://balik_surusu</uri><name>balik_surusu_1</name><pose>-15 -10 -2.3 0 0 0</pose></include>
-    <include><uri>model://balik_surusu</uri><name>balik_surusu_2</name><pose>26 -26 -2.8 0 0 0</pose></include>
+    <include><uri>model://balik_surusu</uri><name>balik_surusu_1</name><pose>-38 0 -2.3 0 0 0</pose></include>
+    <include><uri>model://balik_surusu</uri><name>balik_surusu_2</name><pose>53 -25 -2.8 0 0 0</pose></include>
 
     <!-- Akustik paket görselleri: yeşil = ilk gönderimde teslim, turuncu = ARQ ile teslim, kırmızı = kayıp.
          Betik her adımda son paketleri verici-alıcı hattı boyunca yerleştirir; kullanılmayanlar gizlenir. -->

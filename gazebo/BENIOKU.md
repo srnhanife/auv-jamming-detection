@@ -54,17 +54,24 @@ ikinci pencere ise analiz grafiklerini çizer.
 - PDR, RF olasılığı ve gerçek etiket.
 - Senaryo bazında canlı duyarlılık ve yanlış alarm tablosu.
 
-## Görev modu (varsayılan): lider–takipçi konvoy
+## Görev modu (varsayılan): lider–takipçi konvoy, S0–S5'in hepsi
 
-`bash gazebo/baslat.sh` komutu bu modu çalıştırır. Lider AUV (sarı) rotayı ve komutları akustik paketlerle takipçiye (beyaz-yeşil) iletir. Takipçi yalnızca kendisine ulaşan paketlerdeki bilgiyle hareket eder.
+`bash gazebo/baslat.sh` komutu bu modu çalıştırır. Lider AUV (sarı) rotayı ve komutları akustik paketlerle takipçiye (beyaz-yeşil) iletir. Her adımın ilk paketi seyir/komut paketidir. Takipçi yalnızca o paket ulaşırsa lideri ve komutu öğrenir. Rota boyunca tezdeki bütün senaryolarla karşılaşılır:
 
-1. Konvoy kayalığın üstünden geçer. Dip yansıması güçlenir ve sönümleme artar.
-2. Bir balık sürüsü ses yoluna girer ve yola −3 dB ek kayıp uygulanır.
-3. Saldırgan AUV, takipçi 2,2 km menzile girince sabit karıştırmaya (S1) başlar. Paketler kırmızıya döner, RF alarm verir ve takipçi **kör seyre** geçer.
-4. Lider dönüş noktasında **SAĞA DÖN** komutunu yayınlar. Komut takipçiye ulaşmaz, takipçi eski rotada düz devam eder.
-5. Takipçi karıştırma menzilinden çıkınca paketler yeniden ulaşır. Takipçi komutu alır, **rotayı yeniden bulur** ve lidere katılır.
+| Sıra | Bölge | Senaryo | Ne olur? |
+|---|---|---|---|
+| 1 | Başlangıç | S0 | Normal haberleşme |
+| 2 | Kayalık üstü | S0 | Taban sığ, dip yansıması güçlü, sönümleme artar |
+| 3 | Fırtınalı bölge | **S4** | Gürültü yüksek, PDR düşer ama saldırı yok. PDR eşiği yanlış alarm verir, RF vermez |
+| 4 | Balık sürüsü | S0 | Ses yolunda −3 dB |
+| 5 | Saldırgan 1 | **S2** rastgele aralıklı | Kesik kesik kayıp |
+| 6 | Saldırgan 2 | **S3** frekans taramalı | Tarama bandı sinyal bandına geldikçe kayıp |
+| 7 | Saldırgan 3 (dönüş noktası) | **S1** sabit | Takipçi kör seyre geçer. **SAĞA DÖN** komutu ulaşmaz, takipçi düz devam eder. Menzilden çıkınca komutu alır ve rotayı yeniden bulur |
+| 8 | Saldırgan 4 | **S5** geniş bantlı | İzleme bandı da kaplanır (F10 körleşir) |
 
 Olaylar panelin "Görev" kartında zamanıyla listelenir. Ayrıca `gazebo/kayitlar/gorev_<tarih>_olaylar.csv` dosyasına yazılır. Gazebo kamerası takipçiyi izler; servis yoksa Entity Tree'de `alici_auv` üzerine sağ tıklayıp Follow seçin.
+
+**Akıcı hareket:** Lider ve takipçide VelocityControl eklentisi vardır. Betik her adımda gövde hızını `/model/<ad>/cmd_vel` konusuna gönderir. Böylece Gazebo aracı adımlar arasında kendisi akıcı biçimde ilerletir, kamera takibi de takılmaz. `set_pose` yalnızca küçük sapmaları düzeltir.
 
 ## Senaryo akışı (`--mod akis`)
 

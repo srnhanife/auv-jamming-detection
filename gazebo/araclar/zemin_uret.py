@@ -12,7 +12,7 @@ CIKTI = os.path.join(KOK, "models", "deniz_tabani", "meshes")
 os.makedirs(CIKTI, exist_ok=True)
 rng = np.random.default_rng(3)
 
-BOY, N = 200.0, 161                      # 200 x 200 Gazebo metresi, 161 x 161 düğüm
+BOY, N = 240.0, 193                      # 240 x 240 Gazebo metresi, 193 x 193 düğüm
 x = np.linspace(-BOY / 2, BOY / 2, N)
 X, Y = np.meshgrid(x, x)
 

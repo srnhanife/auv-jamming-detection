@@ -32,5 +32,7 @@
         <geometry><sphere><radius>0.11</radius></sphere></geometry>
         <material><ambient>0.1 0.9 0.6 1</ambient><diffuse>0.2 1 0.7 1</diffuse><emissive>0.05 0.6 0.4 1</emissive></material></visual>
     </link>
+    <!-- akıcı hareket: canli_analiz.py /model/<ad>/cmd_vel konusuna hız gönderir -->
+    <plugin filename="ignition-gazebo-velocity-control-system" name="ignition::gazebo::systems::VelocityControl"/>
   </model>
 </sdf>
