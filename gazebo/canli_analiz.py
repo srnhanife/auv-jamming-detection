@@ -392,10 +392,26 @@ class WebPanel:
                 self.end_headers()
                 self.wfile.write(govde)
 
-        self.sunucu = ThreadingHTTPServer(("127.0.0.1", port), Isleyici)
+        # 0.0.0.0: WSL içinde çalışırken Windows tarayıcısı da localhost üzerinden erişebilsin
+        self.sunucu = ThreadingHTTPServer(("0.0.0.0", port), Isleyici)
         threading.Thread(target=self.sunucu.serve_forever, daemon=True).start()
         self.url = f"http://localhost:{port}"
-        print(f"Canlı panel: {self.url}  (tarayıcı açılmazsa bu adresi elle açın)")
+        print("\n" + "=" * 64 + f"\n  CANLI PANEL: {self.url}\n  Tarayıcı açılmazsa bu adresi Windows'taki Chrome/Edge'e yazın.\n" + "=" * 64 + "\n")
+        self.tarayici_ac()
+
+    def tarayici_ac(self):
+        """WSL'de Windows tarayıcısını, normal Linux'ta varsayılan tarayıcıyı açar."""
+        wsl = "microsoft" in open("/proc/version").read().lower() if os.path.exists("/proc/version") else False
+        denemeler = ([["wslview", self.url], ["cmd.exe", "/c", "start", self.url],
+                      ["powershell.exe", "-NoProfile", "-Command", f"Start-Process '{self.url}'"]] if wsl
+                     else [["xdg-open", self.url]])
+        for k in denemeler:
+            if shutil.which(k[0]):
+                try:
+                    subprocess.Popen(k, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    return
+                except Exception:
+                    pass
         try:
             webbrowser.open(self.url)
         except Exception:
