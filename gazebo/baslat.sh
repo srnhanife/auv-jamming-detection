@@ -12,8 +12,8 @@ export GZ_SIM_RESOURCE_PATH="$IGN_GAZEBO_RESOURCE_PATH"
 DUNYA="$KOK/gazebo/worlds/tez_simulasyonu.sdf"
 
 if command -v ign >/dev/null 2>&1; then GZ="ign gazebo"; else GZ="gz sim"; fi
-echo ">> Gazebo başlatılıyor: $GZ $DUNYA --render-engine ogre"
-$GZ "$DUNYA" --render-engine ogre &
+echo ">> Gazebo başlatılıyor: $GZ -r $DUNYA --render-engine ogre"
+$GZ -r "$DUNYA" --render-engine ogre &
 GZ_PID=$!
 trap 'kill $GZ_PID 2>/dev/null || true' EXIT
 

@@ -5,7 +5,7 @@
     <link name="link">
       <visual name="kum">
         <geometry><mesh><uri>model://deniz_tabani/meshes/zemin.obj</uri></mesh></geometry>
-        <material><ambient>0.55 0.5 0.36 1</ambient><diffuse>0.78 0.70 0.50 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        <material><ambient>0.42 0.36 0.24 1</ambient><diffuse>0.62 0.53 0.36 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
       </visual>
       <visual name="kayalar">
         <geometry><mesh><uri>model://deniz_tabani/meshes/kayalar.obj</uri></mesh></geometry>

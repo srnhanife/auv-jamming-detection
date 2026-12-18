@@ -158,12 +158,6 @@ class GazeboKopru:
         req = f'ns: "tez" id: {kimlik} action: ADD_MODIFY type: {tip} {self._malzeme(*renk)} {nk}'
         return self._servis("/marker", "Marker", "Empty", req)
 
-    def _yazi(self, kimlik, metin, x, y, z, renk=(1, 1, 1)):
-        req = (f'ns: "tez" id: {kimlik} action: ADD_MODIFY type: TEXT text: "{metin}" '
-               f'scale {{ x: 0.9 y: 0.9 z: 0.9 }} pose {{ position {{ x: {x/OLCEK_XY:.3f} y: {y/OLCEK_XY:.3f} '
-               f'z: {z/OLCEK_Z:.3f} }} }} {self._malzeme(*renk)}')
-        return self._servis("/marker", "Marker", "Empty", req)
-
     def _sil(self, kimlik):
         return self._servis("/marker", "Marker", "Empty", f'ns: "tez" id: {kimlik} action: DELETE_MARKER')
 
@@ -181,8 +175,7 @@ class GazeboKopru:
         komut = []
         for i, r in enumerate((1000, 2000, 3000, 5000)):
             nk = [(r * math.cos(a), r * math.sin(a), -DERINLIK) for a in np.linspace(0, 2 * math.pi, 73)]
-            komut.append(self._cizgi(10 + i, nk, (0.55, 0.75, 0.9, 0.6)))
-            komut.append(self._yazi(30 + i, f"{r // 1000} km", r * 0.707, r * 0.707, -DERINLIK + 6, (0.7, 0.85, 1)))
+            komut.append(self._cizgi(10 + i, nk, (0.85, 0.95, 1.0, 1.0)))
         self._calistir(komut, bekle=True)
 
     def guncelle(self, pozlar, durum=None, adim=0):
@@ -212,14 +205,6 @@ class GazeboKopru:
                 komut.append(self._cizgi(3, nk, (1, 0.1, 0.05), tip="LINE_LIST"))
             else:
                 komut.append(self._sil(3))
-            if adim % 3 == 0:
-                komut.append(self._yazi(20, "ALICI", 0, 0, z + 22))
-                komut.append(self._yazi(21, "VERICI", durum["tx"], durum["ty"], z + 22, (1, 0.85, 0.2)))
-                komut.append(self._yazi(22, "SALDIRGAN" + (" (aktif)" if durum["jammer_acik"] else ""),
-                                        durum["jx"], durum["jy"], z + 22, (1, 0.3, 0.3)))
-                metin = ascii(f"{durum['senaryo']} | JSR {durum['jsr']:+.0f} dB | PDR {pdr:.2f} | RF {durum['p_rf']:.2f}"
-                              + ("  ALARM" if durum["rf"] else ""))
-                komut.append(self._yazi(2, metin, 0, 0, z + 40, (1, 0.2, 0.2) if durum["rf"] else (0.6, 1, 0.6)))
         self.proc = self._calistir(komut)
 
 
