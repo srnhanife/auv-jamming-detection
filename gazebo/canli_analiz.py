@@ -315,6 +315,30 @@ def paket_pozlari(gecmis, tx, ty, rx=0.0, ry=0.0):
     return poz
 
 
+def spektrum(senaryo, rho, paket_no):
+    """Bu adımda karıştırıcının kapladığı frekans aralıkları (kHz). Sinyal bandı 10-14, izleme bandı 16-20 kHz."""
+    if senaryo == "S1":
+        return [[10.0, 14.0]]                                    # bant içi sabit
+    if senaryo == "S2":
+        return [[10.0, 14.0]] if rho > 0 else []                 # bant içi, rastgele açık/kapalı
+    if senaryo == "S3":
+        fm = 6.0 + ((paket_no % 25) / 25) * 12.0                 # 2 kHz genişliğinde tarayan karıştırıcı
+        return [[fm - 1.0, fm + 1.0]]
+    if senaryo == "S5":
+        return [[6.0, 20.0]]                                     # geniş bant: izleme bandı da dolu
+    return []
+
+
+KESINTI_TURU = {
+    "S0": "Kesinti yok",
+    "S1": "Sürekli, bant içi",
+    "S2": "Rastgele aralıklı, bant içi",
+    "S3": "Periyodik patlamalar (tarama)",
+    "S4": "Saldırı yok, doğal gürültü",
+    "S5": "Sürekli, geniş bant (izleme bandı da dolu)",
+}
+
+
 def ascii(s):
     return s.translate(str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU"))
 
@@ -704,6 +728,7 @@ def gorev_main():
     K, fazlar, olaylar = [], [], []
     sayac = {"gonderilen": 0, "ilk_kayip": 0, "kurtarilan": 0, "kalici": 0, "yeniden": 0, "pencere": 0}
     paket_gecmis = deque(maxlen=3)
+    serit, kesinti = [], {}
     son_ek = {"gorev": True, "rota": GOREV_WP, "firtina": FIRTINA_X}
 
     def olay(t, metin, tur="bilgi"):
@@ -718,6 +743,7 @@ def gorev_main():
             bilinen = {"x": lx, "y": ly, "wp": lwp, "adim": 0}
             mod, onceki_mod, kaya_onceki, balik_onceki, jam_onceki, alarm_onceki = "FORMASYON", None, False, False, None, False
             firtina_onceki, sessiz, onceki_arac = False, 0, {}
+            kosu, kosu_s = 0, "S0"
             komut_bekliyor, komut_kayip_bildirildi = False, False
             hedef, hiz, gecilen_wp, kor_bildirildi = GOREV_WP[1], GOREV_V, None, False
             tampon, onceki, t_sim, adim, bitis = None, None, 0.0 if not K else K[-1]["t"], 0, None
@@ -802,7 +828,21 @@ def gorev_main():
                 k = grup_benzet(s, max(d, 100.0), jsr - ek_j, ortam, rl, n, rng, ek_kayip_db=ek_s)
                 k = {a: np.asarray(v)[-ADIM_PAKET:] for a, v in k.items()}
                 k = {a: np.asarray(v) for a, v in k.items()}
-                paket_gecmis.append(["y" if a_ else ("t" if b_ else "k") for a_, b_ in zip(k["ilk_gonderim_ok"], k["teslim"])])
+                durumlar = ["y" if a_ else ("t" if b_ else "k") for a_, b_ in zip(k["ilk_gonderim_ok"], k["teslim"])]
+                paket_gecmis.append(durumlar)
+                serit.extend(durumlar); del serit[:-100]
+                rho_son = float(np.mean(k["rho"]))
+                spek = spektrum(s, float(k["rho"][-1]), adim * ADIM_PAKET + ADIM_PAKET - 1)
+                # kesinti istatistiği: ilk gönderimde art arda kaybolan paket dizileri (patlama uzunluğu)
+                ks = kesinti.setdefault(s, {"paket": 0, "kayip": 0, "kalici": 0, "patlama": 0, "patlama_top": 0, "f10_top": 0.0, "f10_n": 0})
+                for ok_, tes_ in zip(k["ilk_gonderim_ok"], k["teslim"]):
+                    ks["paket"] += 1
+                    if not ok_:
+                        ks["kayip"] += 1; kosu += 1
+                        ks["kalici"] += int(not tes_)
+                    elif kosu:
+                        kesinti[kosu_s]["patlama"] += 1; kesinti[kosu_s]["patlama_top"] += kosu; kosu = 0
+                    kosu_s = s
                 sayac["gonderilen"] += ADIM_PAKET
                 sayac["ilk_kayip"] += int(ADIM_PAKET - k["ilk_gonderim_ok"].sum())
                 sayac["kurtarilan"] += int(((k["teslim"] == 1) & (k["ilk_gonderim_ok"] == 0)).sum())
@@ -889,11 +929,18 @@ def gorev_main():
                              "engel_s": ", ".join(engel_s), "engel_j": ", ".join(engel_j),
                              "b1x": suruler[0][0], "b1y": suruler[0][1], "b2x": suruler[1][0], "b2y": suruler[1][1],
                              "gorev_mod": mod, "komut_yasi": yas, "komut_bekliyor": komut_bekliyor,
-                             "sapma": d}
+                             "sapma": d, "rho_son": rho_son}
+                    ks["f10_top"] += float(w["F10_bant_farki"]); ks["f10_n"] += 1
                     kayit["kayip_db"] = kayit["snr"] - kayit["sinr"]
                     K.append(kayit); sayac["pencere"] += 1
                     if web is not None:
+                        kes_ozet = {s_: {"kayip": v["kayip"] / max(v["paket"], 1), "kalici": v["kalici"] / max(v["paket"], 1),
+                                         "patlama_ort": v["patlama_top"] / v["patlama"] if v["patlama"] else None,
+                                         "patlama_100": 100 * v["patlama"] / max(v["paket"], 1),
+                                         "f10": v["f10_top"] / v["f10_n"] if v["f10_n"] else None, "tur": KESINTI_TURU[s_]}
+                                    for s_, v in kesinti.items()}
                         son_ek = {"gorev": True, "rota": GOREV_WP, "olaylar": olaylar[-14:], "firtina": FIRTINA_X,
+                                  "spektrum": spek, "serit": serit[-100:], "kesinti": kes_ozet, "tur": KESINTI_TURU[s],
                                   "saldirganlar": [{k_: sg[k_] for k_ in ("x", "y", "tip", "menzil", "acik")} for sg in sal]}
                         web.guncelle(K, fazlar, sayac, ek=son_ek)
                     else:
@@ -911,7 +958,8 @@ def gorev_main():
                     pozlar = [("verici_auv", arac_poz["verici_auv"][0], arac_poz["verici_auv"][1], -DERINLIK, arac_poz["verici_auv"][2]),
                               ("alici_auv", arac_poz["alici_auv"][0], arac_poz["alici_auv"][1], -DERINLIK, arac_poz["alici_auv"][2]),
                               *[(sg["ad"], sg["x"], sg["y"], -DERINLIK, sg["yaw"]) for sg in sal],
-                              ("etki_alani", *((jx, jy, -DERINLIK) if acik else GIZLI)),
+                              ("etki_alani", *((jx, jy, -DERINLIK) if acik and s != "S5" and rho_son > 0 else GIZLI)),
+                              ("etki_alani_genis", *((jx, jy, -DERINLIK) if acik and s == "S5" else GIZLI)),
                               ("durum_alarm", *((fx, fy, -DERINLIK + 18) if son["rf"] else GIZLI)),
                               ("durum_normal", *(GIZLI if son["rf"] else (fx, fy, -DERINLIK + 18)))]
                     for q, (bx, by, byaw) in enumerate(suruler):

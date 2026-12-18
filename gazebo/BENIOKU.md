@@ -150,3 +150,15 @@ python3 gazebo/canli_analiz.py --gazebo-yok
 | Araçlar görünmüyor | Gazebo'da fareyle uzaklaşın (tekerlek). Sahne yaklaşık 160 × 160 Gazebo metresidir. |
 
 Not: Bu klasördeki dosyalar YZ (Claude) desteğiyle yazılmıştır; öğrenci tarafından okunup test edilmelidir.
+
+## Kesinti türü kartı (S1 ile S5 farkı)
+
+Panelin "Kesinti türü" kartı üç şeyi canlı gösterir:
+
+- **Spektrum:** mavi sinyal bandı (10–14 kHz), gri izleme bandı (16–20 kHz), kırmızı karıştırıcının o anda kapladığı frekanslar. S1 yalnız sinyal bandını, S5 ise 6–20 kHz'in tamamını kaplar. S3'te kırmızı pencerenin taradığı görülür.
+- **Son 100 paket şeridi:** yeşil ilk gönderimde, turuncu ARQ ile, kırmızı kayıp. S1/S5'te kesintisiz kırmızı, S2'de serpiştirilmiş, S3'te düzenli patlamalar.
+- **Karşılaştırma tablosu:** her senaryo için ilk kayıp, kalıcı kayıp, ortalama patlama uzunluğu ve F10.
+
+S1 ile S5'in veri kaybı aynıdır; fark F10'dadır (S1'de büyük, S5'te ≈ 0 dB). Gazebo'da S5'in etki alanı daha büyük, mor bir küreyle (`etki_alani_genis`) gösterilir.
+
+Statik sunum figürü: `python3 src/kesinti_grafigi.py` → `sonuclar/sunum/G14_kesinti_turleri.png`.
