@@ -6,6 +6,9 @@
 set -e
 KOK="$(cd "$(dirname "$0")/.." && pwd)"
 export IGN_PARTITION=tez_demo GZ_PARTITION=tez_demo
+# araç, taban ve doku modelleri (model://...) bu klasörden yüklenir
+export IGN_GAZEBO_RESOURCE_PATH="$KOK/gazebo/models${IGN_GAZEBO_RESOURCE_PATH:+:$IGN_GAZEBO_RESOURCE_PATH}"
+export GZ_SIM_RESOURCE_PATH="$IGN_GAZEBO_RESOURCE_PATH"
 DUNYA="$KOK/gazebo/worlds/tez_simulasyonu.sdf"
 
 if command -v ign >/dev/null 2>&1; then GZ="ign gazebo"; else GZ="gz sim"; fi

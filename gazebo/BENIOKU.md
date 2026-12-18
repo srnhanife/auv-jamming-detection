@@ -8,10 +8,18 @@ ikinci pencere ise analiz grafiklerini çizer.
 ## Ekranda ne görülür?
 
 **Gazebo penceresi**
-- Yeşil AUV alıcıdır ve merkezde durur. Sarı AUV vericidir ve 1,5–2,5 km arasında gidip gelir. Kırmızı-siyah AUV saldırgandır.
-- Saldırganın etrafındaki kırmızı saydam küre karıştırıcının açık olduğunu gösterir.
-- Alıcının üstündeki lamba yeşilse durum normaldir, kırmızıysa RF karıştırma alarmı vermiştir.
-- İşaretçi servisi varsa verici ile alıcı arasında bir hat ve bir durum yazısı da çıkar. Hattın rengi PDR'ye göre yeşilden kırmızıya döner.
+- Araç gövdeleri gerçek bir AUV'nin, MBARI Tethys LRAUV'nin 3B modelidir (osrf/lrauv, Apache 2.0).
+  - Sarı dokulu araç vericidir ve 1,5–2,5 km arasında gidip gelir.
+  - Beyaz gövdeli, yeşil bantlı araç alıcıdır ve merkezde durur. Üstünde bir yüzey şamandırası vardır.
+  - Koyu gri gövdeli, kırmızı bantlı araç saldırgandır.
+- Deniz tabanı dalgalı kum ve kayalardan oluşur. Kamera su altından bakar; yüzey yarı saydam tavan olarak görünür.
+- Karıştırıcı açıkken saldırganın çevresinde kırmızı saydam bir etki küresi çıkar.
+- Alıcının üstündeki küçük ışık yeşilse durum normaldir. RF alarm verince kırmızı ve haleli olur.
+- İşaretçiler:
+  - alıcı çevresinde 1, 2, 3 ve 5 km menzil halkaları;
+  - verici–alıcı akustik bağlantı hattı (rengi PDR'ye göre yeşilden kırmızıya döner);
+  - karıştırıcı açıkken saldırgandan alıcıya kesikli kırmızı hat.
+- Araç etiketleri ve durum yazısı da gönderilir. Ancak ogre (1) motorunda yazı işaretçileri bazı sürümlerde görünmeyebilir; bu durumda bilgi analiz panelindedir.
 - Ölçek yalnızca görseldir: yatayda 1 Gazebo metresi 100 m'ye, düşeyde 20 m'ye karşılık gelir.
 
 **Analiz penceresi**
@@ -57,8 +65,9 @@ bash gazebo/baslat.sh --dongu            # sürekli tekrar (sunumda)
 İki terminalle çalıştırmak için. Her iki terminalde de aynı `IGN_PARTITION` değeri olmalıdır:
 
 ```bash
-# Terminal 1
+# Terminal 1 (depo kök dizininde)
 export IGN_PARTITION=tez_demo
+export IGN_GAZEBO_RESOURCE_PATH=$PWD/gazebo/models
 ign gazebo gazebo/worlds/tez_simulasyonu.sdf --render-engine ogre
 
 # Terminal 2
@@ -72,6 +81,10 @@ Gazebo'yu açmadan yalnızca analiz panelini görmek için:
 ```bash
 python3 gazebo/canli_analiz.py --gazebo-yok
 ```
+
+## Deniz tabanını yeniden üretmek
+
+`python3 gazebo/araclar/zemin_uret.py` komutu `gazebo/models/deniz_tabani/meshes/` altındaki OBJ dosyalarını yeniden üretir.
 
 ## Çıktılar
 
@@ -88,6 +101,7 @@ python3 gazebo/canli_analiz.py --gazebo-yok
 | Araçlar kıpırdamıyor ama panel çalışıyor | Gazebo'da sol alttaki ▶ (oynat) düğmesine basın. |
 | Gazebo siyah ekran veya çöküyor (sanal makine, WSL) | `--render-engine ogre` ile çalıştırın; gerekirse `export LIBGL_ALWAYS_SOFTWARE=1`. |
 | Analiz penceresi açılmıyor | `sudo apt install python3-tk` |
+| "Unable to find uri[model://...]" | `IGN_GAZEBO_RESOURCE_PATH` ayarlı değil; `baslat.sh` bunu kendisi yapar. |
 | Araçlar görünmüyor | Gazebo'da fareyle uzaklaşın (tekerlek). Sahne yaklaşık 160 × 160 Gazebo metresidir. |
 
 Not: Bu klasördeki dosyalar YZ (Claude) desteğiyle yazılmıştır; öğrenci tarafından okunup test edilmelidir.

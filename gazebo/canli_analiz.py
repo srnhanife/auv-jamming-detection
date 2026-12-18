@@ -149,7 +149,43 @@ class GazeboKopru:
         return [self.cli, "service", "-s", servis, "--reqtype", f"{self.msg}.{req_tipi}",
                 "--reptype", f"{self.msg}.{rep_tipi}", "--timeout", "2000", "--req", req]
 
-    def guncelle(self, pozlar, baglanti=None, yazi=None):
+    def _malzeme(self, r, g, b, a=1.0):
+        c = f"r: {r} g: {g} b: {b} a: {a}"
+        return f"material {{ ambient {{ {c} }} diffuse {{ {c} }} emissive {{ {c} }} }}"
+
+    def _cizgi(self, kimlik, noktalar, renk, tip="LINE_STRIP"):
+        nk = " ".join(f"point {{ x: {x/OLCEK_XY:.3f} y: {y/OLCEK_XY:.3f} z: {z/OLCEK_Z:.3f} }}" for x, y, z in noktalar)
+        req = f'ns: "tez" id: {kimlik} action: ADD_MODIFY type: {tip} {self._malzeme(*renk)} {nk}'
+        return self._servis("/marker", "Marker", "Empty", req)
+
+    def _yazi(self, kimlik, metin, x, y, z, renk=(1, 1, 1)):
+        req = (f'ns: "tez" id: {kimlik} action: ADD_MODIFY type: TEXT text: "{metin}" '
+               f'scale {{ x: 0.9 y: 0.9 z: 0.9 }} pose {{ position {{ x: {x/OLCEK_XY:.3f} y: {y/OLCEK_XY:.3f} '
+               f'z: {z/OLCEK_Z:.3f} }} }} {self._malzeme(*renk)}')
+        return self._servis("/marker", "Marker", "Empty", req)
+
+    def _sil(self, kimlik):
+        return self._servis("/marker", "Marker", "Empty", f'ns: "tez" id: {kimlik} action: DELETE_MARKER')
+
+    def _calistir(self, komut, bekle=False):
+        betik = " & ".join(shlex.join(k) for k in komut) + " & wait"
+        p = subprocess.Popen(["bash", "-c", betik], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if bekle:
+            p.wait(timeout=30)
+        return p
+
+    def halkalar(self):
+        """Alıcı çevresinde 1, 2, 3, 5 km menzil halkaları (araç derinliğinde), bir kez çizilir."""
+        if not (self.acik and self.marker):
+            return
+        komut = []
+        for i, r in enumerate((1000, 2000, 3000, 5000)):
+            nk = [(r * math.cos(a), r * math.sin(a), -DERINLIK) for a in np.linspace(0, 2 * math.pi, 73)]
+            komut.append(self._cizgi(10 + i, nk, (0.55, 0.75, 0.9, 0.6)))
+            komut.append(self._yazi(30 + i, f"{r // 1000} km", r * 0.707, r * 0.707, -DERINLIK + 6, (0.7, 0.85, 1)))
+        self._calistir(komut, bekle=True)
+
+    def guncelle(self, pozlar, durum=None, adim=0):
         if not self.acik:
             return
         if self.proc is not None and self.proc.poll() is None:
@@ -161,22 +197,30 @@ class GazeboKopru:
         else:
             for p in pozlar:
                 komut.append(self._servis(f"/world/{self.dunya}/set_pose", "Pose", "Boolean", self._poz(*p)))
-        if self.marker and baglanti is not None:
-            (x1, y1, x2, y2, r, g, b) = baglanti
-            z = -DERINLIK / OLCEK_Z
-            req = (f'ns: "tez" id: 1 action: ADD_MODIFY type: LINE_LIST '
-                   f'material {{ ambient {{ r: {r} g: {g} b: {b} a: 1 }} diffuse {{ r: {r} g: {g} b: {b} a: 1 }} '
-                   f'emissive {{ r: {r} g: {g} b: {b} a: 1 }} }} '
-                   f'point {{ x: {x1/OLCEK_XY:.3f} y: {y1/OLCEK_XY:.3f} z: {z:.3f} }} '
-                   f'point {{ x: {x2/OLCEK_XY:.3f} y: {y2/OLCEK_XY:.3f} z: {z:.3f} }}')
-            komut.append(self._servis("/marker", "Marker", "Empty", req))
-        if self.marker and yazi is not None:
-            req = (f'ns: "tez" id: 2 action: ADD_MODIFY type: TEXT text: "{yazi}" '
-                   f'scale {{ x: 1.5 y: 1.5 z: 1.5 }} pose {{ position {{ x: 0 y: 0 z: 4 }} }} '
-                   f'material {{ ambient {{ r: 1 g: 1 b: 1 a: 1 }} diffuse {{ r: 1 g: 1 b: 1 a: 1 }} }}')
-            komut.append(self._servis("/marker", "Marker", "Empty", req))
-        betik = " & ".join(shlex.join(k) for k in komut) + " & wait"
-        self.proc = subprocess.Popen(["bash", "-c", betik], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if self.marker and durum is not None:
+            z = -DERINLIK
+            pdr = durum["pdr"]
+            # verici -> alıcı akustik bağlantı: rengi PDR'ye göre yeşilden kırmızıya
+            komut.append(self._cizgi(1, [(durum["tx"], durum["ty"], z), (0, 0, z)],
+                                     (round(1 - pdr, 2), round(0.3 + 0.7 * pdr, 2), 0.1)))
+            # saldırgan -> alıcı karıştırma hattı (yalnızca karıştırıcı açıkken, kesikli)
+            if durum["jammer_acik"]:
+                nk = []
+                for k in range(0, 20, 2):
+                    for u in (k / 20, (k + 1) / 20):
+                        nk.append((durum["jx"] * (1 - u), durum["jy"] * (1 - u), z))
+                komut.append(self._cizgi(3, nk, (1, 0.1, 0.05), tip="LINE_LIST"))
+            else:
+                komut.append(self._sil(3))
+            if adim % 3 == 0:
+                komut.append(self._yazi(20, "ALICI", 0, 0, z + 22))
+                komut.append(self._yazi(21, "VERICI", durum["tx"], durum["ty"], z + 22, (1, 0.85, 0.2)))
+                komut.append(self._yazi(22, "SALDIRGAN" + (" (aktif)" if durum["jammer_acik"] else ""),
+                                        durum["jx"], durum["jy"], z + 22, (1, 0.3, 0.3)))
+                metin = ascii(f"{durum['senaryo']} | JSR {durum['jsr']:+.0f} dB | PDR {pdr:.2f} | RF {durum['p_rf']:.2f}"
+                              + ("  ALARM" if durum["rf"] else ""))
+                komut.append(self._yazi(2, metin, 0, 0, z + 40, (1, 0.2, 0.2) if durum["rf"] else (0.6, 1, 0.6)))
+        self.proc = self._calistir(komut)
 
 
 # ----------------------------------------------------------------- yardımcılar
@@ -313,6 +357,8 @@ def main():
     M = model_hazirla()
     rf, pdr, kotu = M["rf"], M["pdr"], M["kotu"]
     gz = None if ARG.gazebo_yok else GazeboKopru()
+    if gz is not None:
+        gz.halkalar()
     panel = Panel()
     rng = np.random.default_rng(ARG.tohum)
     K = []                                  # pencere kayıtları
@@ -367,13 +413,9 @@ def main():
                         pozlar = [("verici_auv", tx, ty, -DERINLIK, yaw_t),
                                   ("saldirgan_auv", jx, jy, -DERINLIK, yaw_j),
                                   ("etki_alani", *((jx, jy, -DERINLIK) if acik else GIZLI)),
-                                  ("durum_alarm", *((0, 0, 30) if kayit["rf"] else GIZLI)),
-                                  ("durum_normal", *(GIZLI if kayit["rf"] else (0, 0, 30)))]
-                        pdr_r = float(w["F4_pdr"])
-                        baglanti = (0, 0, tx, ty, round(1 - pdr_r, 2), round(pdr_r, 2), 0)
-                        yazi = ascii(f"{s} | JSR {jsr:+.0f} dB | PDR {pdr_r:.2f} | RF {p_rf:.2f}"
-                                     + (" ALARM" if kayit["rf"] else ""))
-                        gz.guncelle(pozlar, baglanti, yazi)
+                                  ("durum_alarm", *((0, 0, -DERINLIK + 18) if kayit["rf"] else GIZLI)),
+                                  ("durum_normal", *(GIZLI if kayit["rf"] else (0, 0, -DERINLIK + 18)))]
+                        gz.guncelle(pozlar, kayit, kip)
                     if panel.kapandi:
                         raise KeyboardInterrupt
                     time.sleep(max(0.0, ARG.hiz - (time.time() - t0)))
