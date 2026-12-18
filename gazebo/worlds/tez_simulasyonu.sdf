@@ -31,7 +31,7 @@
         <scene>scene</scene>
         <ambient_light>0.3 0.32 0.35</ambient_light>
         <background_color>0.02 0.12 0.22</background_color>
-        <camera_pose>-7 -11 -1.3 0 0.08 1.0</camera_pose>
+        <camera_pose>-104 -20 -0.8 0 0.12 0.6</camera_pose>
       </plugin>
       <plugin filename="WorldControl" name="World control">
         <ignition-gui>
@@ -136,21 +136,21 @@
     <include>
       <uri>model://tethys_alici</uri>
       <name>alici_auv</name>
-      <pose>0 0 -2.5 0 0 0</pose>
+      <pose>-90 -10 -2.5 0 0 0</pose>
     </include>
 
-    <!-- VERİCİ AUV -->
+    <!-- VERİCİ AUV (görevde lider) -->
     <include>
       <uri>model://tethys_verici</uri>
       <name>verici_auv</name>
-      <pose>20 3 -2.5 0 0 0</pose>
+      <pose>-75 -10 -2.5 0 0 0</pose>
     </include>
 
     <!-- SALDIRGAN (karıştırıcı) AUV -->
     <include>
       <uri>model://tethys_saldirgan</uri>
       <name>saldirgan_auv</name>
-      <pose>27 47 -2.5 0 0 0</pose>
+      <pose>10 0 -2.5 0 0 0</pose>
     </include>
 
     <!-- Karıştırıcı açıkken saldırganın çevresinde görünen etki küresi (1 km yarıçap, görsel).
@@ -199,16 +199,16 @@
       </link>
     </model>
 
-    <!-- Kayalık: alıcıdan 1,2 km, -30 derece yönünde; arkasında kalan yolu gölgeler -->
+    <!-- Kayalık: görev rotasının altında (-4,5 km, -1 km); tepesi ~72 m derinlikte, konvoy 50 m'den üstünden geçer -->
     <include>
       <uri>model://kayalik</uri>
       <name>kayalik</name>
-      <pose>10.39 -6.0 -5.0 0 0 0</pose>
+      <pose>-45 -10 -5.0 0 0 0</pose>
     </include>
 
     <!-- Balık sürüleri (betik tarafından hareket ettirilir) -->
-    <include><uri>model://balik_surusu</uri><name>balik_surusu_1</name><pose>10 4 -2.3 0 0 0</pose></include>
-    <include><uri>model://balik_surusu</uri><name>balik_surusu_2</name><pose>-20 -10 -2.7 0 0 0</pose></include>
+    <include><uri>model://balik_surusu</uri><name>balik_surusu_1</name><pose>-15 -10 -2.3 0 0 0</pose></include>
+    <include><uri>model://balik_surusu</uri><name>balik_surusu_2</name><pose>26 -26 -2.8 0 0 0</pose></include>
 
     <!-- Akustik paket görselleri: yeşil = ilk gönderimde teslim, turuncu = ARQ ile teslim, kırmızı = kayıp.
          Betik her adımda son paketleri verici-alıcı hattı boyunca yerleştirir; kullanılmayanlar gizlenir. -->

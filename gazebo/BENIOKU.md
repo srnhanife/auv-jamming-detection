@@ -23,8 +23,8 @@ ikinci pencere ise analiz grafiklerini çizer.
 - **Balık sürüleri ve kayalık:** bunlar akustik yolla etkileşir.
   - Bir balık sürüsü verici–alıcı yolunu keserse o yola −3 dB ek kayıp uygulanır.
   - Bir sürü saldırgan–alıcı yolunu keserse bu kayıp karıştırıcıya uygulanır, yani JSR düşer.
-  - Kayalık (1,2 km, −30°) doğrudan yolu keserse −8 dB akustik gölge uygulanır.
-  - Bu değerler gösterim amaçlı varsayımlardır: `canli_analiz.py` içindeki `BALIK_KAYIP_DB` ve `KAYA_KAYIP_DB`.
+  - Yol kayalığın üstünden geçerse taban sığlaşır. Dip yansıma kaybı 6 dB'den 2 dB'ye iner, yani yansıyan yol güçlenir ve çok yollu sönümleme artar.
+  - Bu değerler gösterim amaçlı varsayımlardır: `canli_analiz.py` içindeki `BALIK_KAYIP_DB` ve `KAYA_RL_DIP_DB`.
   - Tez deneylerinde ek kayıp 0'dır, bu yüzden pilot sonuçlar değişmez.
 - Deniz tabanı dalgalı kum ve kayalardan oluşur. Kamera su altından bakar; yüzey yarı saydam tavan olarak görünür.
 - Karıştırıcı açıkken saldırganın çevresinde kırmızı saydam bir etki küresi çıkar.
@@ -54,7 +54,19 @@ ikinci pencere ise analiz grafiklerini çizer.
 - PDR, RF olasılığı ve gerçek etiket.
 - Senaryo bazında canlı duyarlılık ve yanlış alarm tablosu.
 
-## Senaryo akışı
+## Görev modu (varsayılan): lider–takipçi konvoy
+
+`bash gazebo/baslat.sh` komutu bu modu çalıştırır. Lider AUV (sarı) rotayı ve komutları akustik paketlerle takipçiye (beyaz-yeşil) iletir. Takipçi yalnızca kendisine ulaşan paketlerdeki bilgiyle hareket eder.
+
+1. Konvoy kayalığın üstünden geçer. Dip yansıması güçlenir ve sönümleme artar.
+2. Bir balık sürüsü ses yoluna girer ve yola −3 dB ek kayıp uygulanır.
+3. Saldırgan AUV, takipçi 2,2 km menzile girince sabit karıştırmaya (S1) başlar. Paketler kırmızıya döner, RF alarm verir ve takipçi **kör seyre** geçer.
+4. Lider dönüş noktasında **SAĞA DÖN** komutunu yayınlar. Komut takipçiye ulaşmaz, takipçi eski rotada düz devam eder.
+5. Takipçi karıştırma menzilinden çıkınca paketler yeniden ulaşır. Takipçi komutu alır, **rotayı yeniden bulur** ve lidere katılır.
+
+Olaylar panelin "Görev" kartında zamanıyla listelenir. Ayrıca `gazebo/kayitlar/gorev_<tarih>_olaylar.csv` dosyasına yazılır. Gazebo kamerası takipçiyi izler; servis yoksa Entity Tree'de `alici_auv` üzerine sağ tıklayıp Follow seçin.
+
+## Senaryo akışı (`--mod akis`)
 
 | Sıra | Senaryo | Ortam | Saldırgan |
 |---|---|---|---|

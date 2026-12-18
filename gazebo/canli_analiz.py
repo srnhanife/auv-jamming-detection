@@ -45,6 +45,8 @@ ap.add_argument("--faz-suresi", type=int, default=60, help="her senaryonun adım
 ap.add_argument("--senaryo", choices=["S0", "S1", "S2", "S3", "S4", "S5"], help="yalnızca bu senaryo")
 ap.add_argument("--dongu", action="store_true", help="akışı sürekli tekrarla")
 ap.add_argument("--tohum", type=int, default=7, help="canlı benzetimin rastgele tohumu")
+ap.add_argument("--mod", choices=["gorev", "akis"], default="gorev",
+                help="gorev: lider-takipçi konvoy görevi (varsayılan); akis: S0->S5 senaryo akışı")
 ap.add_argument("--panel", choices=["web", "mpl"], default="web",
                 help="web: tarayıcıda canlı panel (varsayılan), mpl: matplotlib penceresi")
 ap.add_argument("--port", type=int, default=8765, help="web panel portu")
@@ -77,8 +79,9 @@ ALARM_ESIK = 0.5
 from collections import deque
 
 # Ortam nesneleri ve akustik etkileri (gösterim amaçlı varsayımlar; değerler literatürle doğrulanmalıdır)
-KAYALIK = (1039.2, -600.0, 180.0)     # x, y, yarıçap (m); dünyadaki 'kayalik' modeliyle aynı yer
-KAYA_KAYIP_DB = 8.0                   # kayalık doğrudan yolu kestiğinde ek kayıp (akustik gölge)
+KAYALIK = (-4500.0, -1000.0, 300.0)   # x, y, etki yarıçapı (m); dünyadaki 'kayalik' modeliyle aynı yer
+KAYA_RL_DIP_DB = 2.0                  # kayalık üstünde taban sığ ve sert: dip yansıma kaybı 6 -> 2 dB
+                                      # (yansıyan yol güçlenir, çok yollu sönümleme artar; tezdeki RL_dip parametresi)
 BALIK_YARICAP = 250.0                 # sürü yarıçapı (m)
 BALIK_KAYIP_DB = 3.0                  # yol sürünün içinden geçerse ek kayıp (yüzme kesesi saçılması/soğurma)
 SURULER = [("balik_surusu_1", (1100.0, 250.0), 450.0, 90),    # ad, yörünge merkezi, yarıçapı (m), periyot (adım)
@@ -183,6 +186,29 @@ class GazeboKopru:
             p.wait(timeout=30)
         return p
 
+    def takip_et(self, model, ofset=(-14.0, -10.0, 7.0)):
+        """Gazebo kamerasını bir modele kilitler (GUI'de /gui/follow servisi varsa)."""
+        if not self.acik:
+            return
+        try:
+            liste = subprocess.run([self.cli, "service", "-l"], capture_output=True, text=True, timeout=15).stdout
+        except Exception:
+            return
+        if "/gui/follow" not in liste:
+            print("Not: kamera takibi servisi yok; Entity Tree'de alici_auv'ye sağ tıklayıp 'Follow' seçebilirsiniz.")
+            return
+        komut = [self._servis("/gui/follow", "StringMsg", "Boolean", f'data: "{model}"')]
+        if "/gui/follow/offset" in liste:
+            komut.append(self._servis("/gui/follow/offset", "Vector3d", "Boolean",
+                                      f"x: {ofset[0]} y: {ofset[1]} z: {ofset[2]}"))
+        self._calistir(komut, bekle=True)
+
+    def rota(self, noktalar):
+        """Planlanan görev rotasını deniz tabanına yakın ince bir çizgi olarak çizer."""
+        if self.acik and self.marker:
+            self._calistir([self._cizgi(50, [(x, y, -DERINLIK - 30) for x, y in noktalar], (0.6, 0.85, 1.0, 1.0))],
+                           bekle=True)
+
     def halkalar(self):
         """Alıcı çevresinde 1, 2, 3, 5 km menzil halkaları (araç derinliğinde), bir kez çizilir."""
         if not (self.acik and self.marker):
@@ -209,14 +235,15 @@ class GazeboKopru:
             z = -DERINLIK
             pdr = durum["pdr"]
             # verici -> alıcı akustik bağlantı: rengi PDR'ye göre yeşilden kırmızıya
-            komut.append(self._cizgi(1, [(durum["tx"], durum["ty"], z), (0, 0, z)],
+            rx, ry = durum.get("rx", 0.0), durum.get("ry", 0.0)
+            komut.append(self._cizgi(1, [(durum["tx"], durum["ty"], z), (rx, ry, z)],
                                      (round(1 - pdr, 2), round(0.3 + 0.7 * pdr, 2), 0.1)))
             # saldırgan -> alıcı karıştırma hattı (yalnızca karıştırıcı açıkken, kesikli)
             if durum["jammer_acik"]:
                 nk = []
                 for k in range(0, 20, 2):
                     for u in (k / 20, (k + 1) / 20):
-                        nk.append((durum["jx"] * (1 - u), durum["jy"] * (1 - u), z))
+                        nk.append((durum["jx"] * (1 - u) + rx * u, durum["jy"] * (1 - u) + ry * u, z))
                 komut.append(self._cizgi(3, nk, (1, 0.1, 0.05), tip="LINE_LIST"))
             else:
                 komut.append(self._sil(3))
@@ -253,24 +280,27 @@ def _nokta_dogru(px, py, ax, ay, bx, by):
     return math.hypot(px - (ax + u * dx), py - (ay + u * dy))
 
 
+def kaya_ustunde(ax, ay, bx, by):
+    """Yol kayalığın üstünden geçiyorsa True (dip yansıması güçlenir)."""
+    return _nokta_dogru(KAYALIK[0], KAYALIK[1], ax, ay, bx, by) < KAYALIK[2]
+
+
 def yol_engeli(ax, ay, bx, by, suruler):
-    """a -> b yatay yolunu kesen engellerin toplam ek kaybı (dB) ve adları."""
+    """a -> b yatay yolunu kesen balık sürülerinin toplam ek kaybı (dB) ve adları."""
     kayip, adlar = 0.0, []
-    if _nokta_dogru(KAYALIK[0], KAYALIK[1], ax, ay, bx, by) < KAYALIK[2]:
-        kayip += KAYA_KAYIP_DB; adlar.append(f"kayalık -{KAYA_KAYIP_DB:.0f} dB")
     for k, (sx, sy) in enumerate(suruler):
         if _nokta_dogru(sx, sy, ax, ay, bx, by) < BALIK_YARICAP:
             kayip += BALIK_KAYIP_DB; adlar.append(f"balık sürüsü {k+1} -{BALIK_KAYIP_DB:.0f} dB")
     return kayip, adlar
 
 
-def paket_pozlari(gecmis, tx, ty):
+def paket_pozlari(gecmis, tx, ty, rx=0.0, ry=0.0):
     """Son 3 adımın paketlerini verici->alıcı hattı boyunca yerleştirir (yeşil/turuncu/kırmızı havuzlar)."""
     sayac, poz = {"y": 0, "t": 0, "k": 0}, []
     for yas, durumlar in enumerate(reversed(gecmis)):          # yas 0 = en yeni (vericiye yakın)
         for i, d in enumerate(durumlar):
             f = 0.12 + 0.3 * yas + 0.045 * i
-            x, y, z = tx * (1 - f), ty * (1 - f), -DERINLIK + 6 * math.sin(3 * f * math.pi)
+            x, y, z = tx * (1 - f) + rx * f, ty * (1 - f) + ry * f, -DERINLIK + 6 * math.sin(3 * f * math.pi)
             if d == "k" and yas >= 1:                            # kaybolan paket hattan sapıp dibe düşer
                 x += 120 * yas; y -= 150 * yas; z -= 18 * yas
             if sayac[d] < 15:
@@ -466,7 +496,7 @@ class WebPanel:
         except Exception:
             pass
 
-    def guncelle(self, K, fazlar, sayac, bitti=False):
+    def guncelle(self, K, fazlar, sayac, bitti=False, ek=None):
         d = pd.DataFrame(K)
         son = d.iloc[-1].to_dict()
         g = d.tail(240)
@@ -490,6 +520,11 @@ class WebPanel:
                 "ref_pdr": self.ref_pdr, "sayac": sayac, "bitti": bitti,
                 "kaya": list(KAYALIK), "balik_r": BALIK_YARICAP,
                 "km": {"rf": _km(d.etiket, d.rf), "pdr": _km(d.etiket, d.pdr_t)}}
+        if "rx" in d:
+            veri["iz_rx"] = [[float(a), float(b)] for a, b in zip(d.rx.values[-400:], d.ry.values[-400:])]
+            veri["iz_tx"] = [[float(a), float(b)] for a, b in zip(d.tx.values[-400:], d.ty.values[-400:])]
+        if ek:
+            veri.update(ek)
         with self.kilit:
             self.durum = veri
 
@@ -533,7 +568,10 @@ def main():
                     # S3'ün tarama evresi paket sırasına bağlı: sürekliliği korumak için ofset
                     n = (ofset % 25) + ADIM_PAKET if s == "S3" else ADIM_PAKET
                     # engeller: sinyal yolundaki kayıp S'yi, saldırgan yolundaki kayıp J'yi düşürür
-                    k = grup_benzet(s, d, jsr - ek_j, ortam, RL_DIP, n, rng, ek_kayip_db=ek_s)
+                    rl = KAYA_RL_DIP_DB if kaya_ustunde(tx, ty, 0, 0) else RL_DIP
+                    if rl != RL_DIP:
+                        engel_s = engel_s + ["kayalık üstü: güçlü dip yansıması"]
+                    k = grup_benzet(s, d, jsr - ek_j, ortam, rl, n, rng, ek_kayip_db=ek_s)
                     k = {a: np.asarray(v)[-ADIM_PAKET:] for a, v in k.items()}
                     ofset += ADIM_PAKET
                     paket_gecmis.append(["y" if a_ else ("t" if b_ else "k")
@@ -624,5 +662,234 @@ def main():
         plt.ioff(); plt.show()
 
 
+# ----------------------------------------------------------------- görev modu (lider-takipçi konvoy)
+GOREV_WP = [(-7500.0, -1000.0), (1500.0, -1000.0), (4000.0, -4800.0)]   # lider rotası; WP1'de sağa dönüş
+GOREV_V = 60.0                    # lider hızı (m/adım, görsel hızlandırılmış)
+GOREV_ARALIK = 1500.0             # takipçinin liderin arkasındaki hedef mesafesi (m)
+GOREV_DONUS = math.radians(12)    # takipçinin adım başına en büyük dönüş açısı
+JAMMER_MERKEZ, JAMMER_MENZIL = (1000.0, 0.0), 2200.0   # saldırgan konumu; hedef bu mesafeye girince açılır
+SL_J_GOREV = 153.0                # görevde saldırgan kaynak seviyesi (dB)
+GOREV_SURULER = [((-1500.0, -1000.0), 150.0, 60), ((2600.0, -2600.0), 200.0, 70)]
+
+
+def _yon_farki(a, b):
+    return (b - a + math.pi) % (2 * math.pi) - math.pi
+
+
+def gorev_main():
+    M = model_hazirla()
+    rf, pdr, kotu = M["rf"], M["pdr"], M["kotu"]
+    gz = None if ARG.gazebo_yok else GazeboKopru()
+    if gz is not None:
+        gz.rota(GOREV_WP)
+        gz.takip_et("alici_auv")
+    panel = Panel()
+    web = WebPanel(ARG.port, float(pdr.tau), 0.80) if ARG.panel == "web" else None
+    rng = np.random.default_rng(ARG.tohum)
+    os.makedirs(os.path.join(KOK, "gazebo", "kayitlar"), exist_ok=True)
+    damga = datetime.now().strftime("%Y%m%d_%H%M%S")
+    K, fazlar, olaylar = [], [], []
+    sayac = {"gonderilen": 0, "ilk_kayip": 0, "kurtarilan": 0, "kalici": 0, "yeniden": 0, "pencere": 0}
+    paket_gecmis = deque(maxlen=3)
+
+    def olay(t, metin, tur="bilgi"):
+        olaylar.append({"t": round(t, 0), "m": metin, "tur": tur})
+        print(f"[t={t:7.0f} s] {metin}")
+
+    try:
+        while True:
+            # --- başlangıç durumu
+            lx, ly = GOREV_WP[0]; lwp = 1
+            fx, fy, fyon = lx - GOREV_ARALIK, ly, 0.0
+            bilinen = {"x": lx, "y": ly, "wp": lwp, "adim": 0}
+            mod, onceki_mod, kaya_onceki, balik_onceki, jam_onceki, alarm_onceki = "FORMASYON", None, False, False, False, False
+            komut_bekliyor, komut_kayip_bildirildi = False, False
+            hedef, hiz, gecilen_wp, kor_bildirildi = GOREV_WP[1], GOREV_V, None, False
+            tampon, onceki, t_sim, adim, bitis = None, None, 0.0 if not K else K[-1]["t"], 0, None
+            fazlar.append({"t": t_sim, "s": "S0"}); panel.faz_basladi(t_sim, "S0")
+            olay(t_sim, "Görev başladı: lider ve takipçi AUV konvoy hâlinde rotaya çıktı")
+            s_onceki = "S0"
+            while True:
+                t0 = time.time()
+                adim += 1
+                # --- lider hareketi
+                if lwp < len(GOREV_WP):
+                    hx, hy = GOREV_WP[lwp]
+                    dd = math.hypot(hx - lx, hy - ly)
+                    if dd <= GOREV_V:
+                        lx, ly = hx, hy; lwp += 1
+                        if lwp == 2:
+                            olay(t_sim, "Lider dönüş noktasına geldi ve SAĞA DÖN komutunu akustik olarak yayınladı", "komut")
+                            komut_bekliyor = True
+                        elif lwp == len(GOREV_WP):
+                            olay(t_sim, "Lider varış noktasına ulaştı")
+                            bitis = adim + 90
+                    else:
+                        lx += GOREV_V * (hx - lx) / dd; ly += GOREV_V * (hy - ly) / dd
+                lyon = math.atan2(GOREV_WP[min(lwp, len(GOREV_WP) - 1)][1] - ly, GOREV_WP[min(lwp, len(GOREV_WP) - 1)][0] - lx) \
+                    if lwp < len(GOREV_WP) else 0.0
+                # --- saldırgan (bölgede dolaşır, hedef menzile girince karıştırır) ve balık sürüleri
+                ja = 2 * math.pi * adim / 80
+                jx, jy = JAMMER_MERKEZ[0] + 250 * math.cos(ja), JAMMER_MERKEZ[1] + 250 * math.sin(ja)
+                suruler = []
+                for (cx, cy), r, T in GOREV_SURULER:
+                    a = 2 * math.pi * adim / T
+                    suruler.append((cx + r * math.cos(a), cy + r * math.sin(a), a + math.pi / 2))
+                d, dj = math.hypot(lx - fx, ly - fy), math.hypot(jx - fx, jy - fy)
+                acik = dj < JAMMER_MENZIL
+                s = "S1" if acik else "S0"
+                if s != s_onceki:
+                    fazlar.append({"t": t_sim, "s": s}); panel.faz_basladi(t_sim, s); s_onceki = s
+                    tampon, onceki = None, None
+                if acik and not jam_onceki:
+                    olay(t_sim, f"Saldırgan AUV takipçiyi {dj/1000:.1f} km'de tespit etti ve sabit karıştırmaya başladı", "saldiri")
+                if not acik and jam_onceki:
+                    olay(t_sim, "Takipçi karıştırma menzilinden çıktı, saldırgan sustu", "bilgi")
+                    kor_bildirildi = False
+                jam_onceki = acik
+                jsr = float(np.clip(alinan_guc(SL_J_GOREV, dj) - alinan_guc(SL, d), -30, 15))
+                ek_s, engel_s = yol_engeli(lx, ly, fx, fy, [b[:2] for b in suruler])
+                ek_j, engel_j = yol_engeli(jx, jy, fx, fy, [b[:2] for b in suruler]) if acik else (0.0, [])
+                kaya = kaya_ustunde(lx, ly, fx, fy)
+                rl = KAYA_RL_DIP_DB if kaya else RL_DIP
+                if kaya:
+                    engel_s = engel_s + ["kayalık üstü: güçlü dip yansıması"]
+                if kaya and not kaya_onceki:
+                    olay(t_sim, "Konvoy kayalığın üstünden geçiyor: taban sığ, dip yansıması güçlü, çok yollu sönümleme arttı", "ortam")
+                kaya_onceki = kaya
+                if ek_s > 0 and not balik_onceki:
+                    olay(t_sim, "Balık sürüsü lider ile takipçi arasındaki ses yoluna girdi (−3 dB)", "ortam")
+                balik_onceki = ek_s > 0
+                k = grup_benzet(s, max(d, 100.0), jsr - ek_j, "orta", rl, ADIM_PAKET, rng, ek_kayip_db=ek_s)
+                k = {a: np.asarray(v) for a, v in k.items()}
+                paket_gecmis.append(["y" if a_ else ("t" if b_ else "k") for a_, b_ in zip(k["ilk_gonderim_ok"], k["teslim"])])
+                sayac["gonderilen"] += ADIM_PAKET
+                sayac["ilk_kayip"] += int(ADIM_PAKET - k["ilk_gonderim_ok"].sum())
+                sayac["kurtarilan"] += int(((k["teslim"] == 1) & (k["ilk_gonderim_ok"] == 0)).sum())
+                sayac["kalici"] += int(ADIM_PAKET - k["teslim"].sum())
+                sayac["yeniden"] += int(k["gonderim"].sum() - ADIM_PAKET)
+                t_sim += float(np.sum(k["gecikme_s"])) / ADIM_PAKET * 2   # paketler ardışık değil, periyodik (görsel zaman)
+                # --- takipçinin bilgisi: bu adımda en az bir paket ulaştıysa liderin konumu ve hedef noktası güncellenir
+                alindi = bool(k["teslim"].sum() > 0)
+                if alindi:
+                    if komut_bekliyor and lwp >= 2:
+                        olay(t_sim, "Takipçi SAĞA DÖN komutunu aldı" + (" (bağlantı geri geldi, rota yeniden hesaplanıyor)"
+                             if komut_kayip_bildirildi else ""), "iyi")
+                        komut_bekliyor = False
+                    bilinen = {"x": lx, "y": ly, "wp": lwp, "adim": adim}
+                yas = adim - bilinen["adim"]
+                # --- takipçi kararı
+                d_bilinen = math.hypot(bilinen["x"] - fx, bilinen["y"] - fy)
+                if yas == 0:
+                    if d_bilinen > GOREV_ARALIK + 900:
+                        mod = "YENİDEN KATILMA"; hedef = (bilinen["x"], bilinen["y"]); hiz = 1.45 * GOREV_V
+                    else:
+                        mod = "FORMASYON"
+                        wp = GOREV_WP[min(bilinen["wp"], len(GOREV_WP) - 1)]
+                        hedef = wp if bilinen["wp"] < len(GOREV_WP) else (bilinen["x"], bilinen["y"])
+                        hiz = float(np.clip(GOREV_V * (1 + 0.6 * (d_bilinen - GOREV_ARALIK) / GOREV_ARALIK), 0.3 * GOREV_V, 1.4 * GOREV_V))
+                        if bilinen["wp"] >= len(GOREV_WP) and d_bilinen < GOREV_ARALIK:
+                            hiz = 0.0
+                elif yas >= 2:
+                    mod = "KÖR SEYİR"
+                    wp = GOREV_WP[min(bilinen["wp"], len(GOREV_WP) - 1)]
+                    if math.hypot(wp[0] - fx, wp[1] - fy) < 300:
+                        gecilen_wp = bilinen["wp"]          # bilinen son hedefe varıldı; yeni komut yok
+                    hedef = None if (gecilen_wp == bilinen["wp"] or bilinen["wp"] >= len(GOREV_WP)) else wp
+                    hiz = GOREV_V
+                    if komut_bekliyor and hedef is None and not komut_kayip_bildirildi:
+                        olay(t_sim, "Takipçi dönüş noktasına geldi ama SAĞA DÖN komutu karıştırma yüzünden ulaşmadı: eski rotada düz devam ediyor", "saldiri")
+                        komut_kayip_bildirildi = True
+                else:
+                    pass                                    # tek adımlık kayıpta önceki karara devam
+                if mod != onceki_mod and onceki_mod is not None:
+                    if mod == "FORMASYON" and onceki_mod == "YENİDEN KATILMA":
+                        olay(t_sim, "Takipçi lidere yetişti: formasyon yeniden kuruldu", "iyi")
+                    elif mod == "YENİDEN KATILMA":
+                        olay(t_sim, f"Takipçi liderin yeni konumunu aldı ({d_bilinen/1000:.1f} km uzakta): yeniden katılma rotası", "iyi")
+                    elif mod == "KÖR SEYİR" and not kor_bildirildi:
+                        olay(t_sim, "Takipçi liderden paket alamıyor: son bilinen rotada kör seyir", "saldiri")
+                        kor_bildirildi = True
+                    elif mod == "FORMASYON" and onceki_mod == "KÖR SEYİR" and not acik:
+                        olay(t_sim, f"Takipçi rotayı yeniden buldu: lidere {d_bilinen/1000:.1f} km, yeni hedef noktasına dönüyor", "iyi")
+                onceki_mod = mod
+                if hedef is not None:
+                    istenen = math.atan2(hedef[1] - fy, hedef[0] - fx)
+                    fyon += float(np.clip(_yon_farki(fyon, istenen), -GOREV_DONUS, GOREV_DONUS))
+                fx += hiz * math.cos(fyon); fy += hiz * math.sin(fyon)
+
+                # --- pencere ve tespit (takipçinin alıcısında)
+                tampon = k if tampon is None else {a: np.concatenate([tampon[a], k[a]])[-W:] for a in k}
+                if len(tampon["paket"]) >= W:
+                    tampon["paket"] = np.arange(W)
+                    w = pencerele(tampon, W=W).iloc[0].to_dict()
+                    w["F7_dsnr"] = 0.0 if onceki is None or np.isnan(w["F1_snr_ort"]) or np.isnan(onceki[0]) \
+                        else w["F1_snr_ort"] - onceki[0]
+                    w["F8_dpdr"] = 0.0 if onceki is None else w["F4_pdr"] - onceki[1]
+                    onceki = (w["F1_snr_ort"], w["F4_pdr"])
+                    X = pd.DataFrame([w])[OZNITELIKLER].fillna(kotu)
+                    p_rf = float(rf.predict_proba(X)[0, 1]); pdr_t = int(pdr.predict(X)[0])
+                    alarm = p_rf >= ALARM_ESIK
+                    if alarm and not alarm_onceki:
+                        olay(t_sim, f"RF KARIŞTIRMA ALARMI (olasılık {p_rf:.2f}); PDR eşiği {'de alarm verdi' if pdr_t else 'alarm vermedi'}", "alarm")
+                    if not alarm and alarm_onceki:
+                        olay(t_sim, "RF alarmı sona erdi", "bilgi")
+                    alarm_onceki = alarm
+                    kayit = {"t": t_sim, "senaryo": s, "ortam": "orta", "tx": lx, "ty": ly, "rx": fx, "ry": fy,
+                             "jx": jx, "jy": jy, "d": d, "dj": dj, "jammer_acik": acik, "jsr": jsr,
+                             "sinr": float(np.mean(tampon["sinr_gercek_db"])), **{f: w[f] for f in OZNITELIKLER},
+                             "etiket": int(w["etiket"]), "p_rf": p_rf, "rf": int(alarm), "pdr_t": pdr_t,
+                             "pdr": w["F4_pdr"], "snr": float(np.mean(tampon["snr_gercek_db"])),
+                             "teslim": float(np.mean(tampon["teslim"])), "gecikme": float(np.mean(tampon["gecikme_s"])),
+                             "gonderim": float(np.mean(tampon["gonderim"])), "engel_s_db": ek_s, "engel_j_db": ek_j,
+                             "engel_s": ", ".join(engel_s), "engel_j": ", ".join(engel_j),
+                             "b1x": suruler[0][0], "b1y": suruler[0][1], "b2x": suruler[1][0], "b2y": suruler[1][1],
+                             "gorev_mod": mod, "komut_yasi": yas, "komut_bekliyor": komut_bekliyor,
+                             "sapma": d}
+                    kayit["kayip_db"] = kayit["snr"] - kayit["sinr"]
+                    K.append(kayit); sayac["pencere"] += 1
+                    if web is not None:
+                        web.guncelle(K, fazlar, sayac, ek={"gorev": True, "rota": GOREV_WP, "olaylar": olaylar[-14:],
+                                                           "jammer_menzil": JAMMER_MENZIL})
+                    else:
+                        panel.ciz(K, kayit)
+                if gz is not None and K:
+                    son = K[-1]
+                    pozlar = [("verici_auv", lx, ly, -DERINLIK, lyon), ("alici_auv", fx, fy, -DERINLIK, fyon),
+                              ("saldirgan_auv", jx, jy, -DERINLIK, ja + math.pi / 2),
+                              ("etki_alani", *((jx, jy, -DERINLIK) if acik else GIZLI)),
+                              ("durum_alarm", *((fx, fy, -DERINLIK + 18) if son["rf"] else GIZLI)),
+                              ("durum_normal", *(GIZLI if son["rf"] else (fx, fy, -DERINLIK + 18)))]
+                    for q, (bx, by, byaw) in enumerate(suruler):
+                        pozlar.append((SURULER[q][0], bx, by, -DERINLIK + (4 if q == 0 else -6), byaw))
+                    pozlar += paket_pozlari(paket_gecmis, lx, ly, fx, fy)
+                    gz.guncelle(pozlar, son, adim)
+                if panel.kapandi:
+                    raise KeyboardInterrupt
+                if bitis is not None and (adim >= bitis or (mod == "FORMASYON" and d < GOREV_ARALIK + 200 and adim >= bitis - 80)):
+                    olay(t_sim, "Görev tamamlandı", "iyi")
+                    break
+                time.sleep(max(0.0, ARG.hiz - (time.time() - t0)))
+            if not ARG.dongu:
+                break
+    except KeyboardInterrupt:
+        pass
+    if K:
+        d = pd.DataFrame(K)
+        csv = os.path.join(KOK, "gazebo", "kayitlar", f"gorev_{damga}.csv")
+        d.to_csv(csv, index=False)
+        pd.DataFrame(olaylar).to_csv(csv.replace(".csv", "_olaylar.csv"), index=False)
+        print(f"\nKayıt: {csv}")
+    if web is not None and K:
+        web.guncelle(K, fazlar, sayac, bitti=True, ek={"gorev": True, "rota": GOREV_WP, "olaylar": olaylar[-14:],
+                                                         "jammer_menzil": JAMMER_MENZIL})
+        print(f"Panel {web.url} adresinde son hâliyle açık. Çıkmak için Ctrl+C.")
+        try:
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass
+
+
 if __name__ == "__main__":
-    main()
+    gorev_main() if ARG.mod == "gorev" else main()
