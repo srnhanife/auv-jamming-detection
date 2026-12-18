@@ -26,7 +26,8 @@ JSR = J - S; a_i, b_i: kanal_modeli.yol_genlikleri ile verici-alıcı ve saldır
 yatay mesafeleri için üç yolun genlikleri. Diğer tüm varsayımlar Bölüm 3 ile aynıdır.
 Not: Bu dosya YZ (Claude) desteğiyle yazılmıştır; öğrenci tarafından okunup test edilmelidir.
 """
-import argparse, math, os, re, shlex, shutil, subprocess, sys, time, warnings
+import argparse, json, math, os, re, shlex, shutil, subprocess, sys, threading, time, warnings, webbrowser
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from datetime import datetime
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,12 +45,17 @@ ap.add_argument("--faz-suresi", type=int, default=60, help="her senaryonun adım
 ap.add_argument("--senaryo", choices=["S0", "S1", "S2", "S3", "S4", "S5"], help="yalnızca bu senaryo")
 ap.add_argument("--dongu", action="store_true", help="akışı sürekli tekrarla")
 ap.add_argument("--tohum", type=int, default=7, help="canlı benzetimin rastgele tohumu")
+ap.add_argument("--panel", choices=["web", "mpl"], default="web",
+                help="web: tarayıcıda canlı panel (varsayılan), mpl: matplotlib penceresi")
+ap.add_argument("--port", type=int, default=8765, help="web panel portu")
 ap.add_argument("--yeniden-egit", action="store_true", help="model önbelleğini yok say")
 ARG = ap.parse_args()
 sys.argv = sys.argv[:1]       # tez modülleri içe aktarılırken argv'yi okuyor
 
 import joblib, sklearn
 import matplotlib
+if ARG.panel == "web":
+    matplotlib.use("Agg")          # web panelde matplotlib yalnızca sondaki PNG için kullanılır
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 
@@ -337,6 +343,91 @@ class Panel:
         plt.pause(0.001)
 
 
+# ----------------------------------------------------------------- web panel
+def _sayi(v):
+    if v is None:
+        return None
+    v = float(v)
+    return None if (math.isnan(v) or math.isinf(v)) else round(v, 4)
+
+
+def _km(y, yp):
+    y, yp = np.asarray(y), np.asarray(yp)
+    tp, fn = int(((y == 1) & (yp == 1)).sum()), int(((y == 1) & (yp == 0)).sum())
+    fp, tn = int(((y == 0) & (yp == 1)).sum()), int(((y == 0) & (yp == 0)).sum())
+    def f1(a, b, c):
+        return 2 * a / (2 * a + b + c) if (2 * a + b + c) else float("nan")
+    return {"tp": tp, "fn": fn, "fp": fp, "tn": tn,
+            "f1": _sayi((f1(tp, fp, fn) + f1(tn, fn, fp)) / 2) if len(y) else None,
+            "duy": _sayi(tp / (tp + fn)) if tp + fn else None,
+            "far": _sayi(fp / (fp + tn)) if fp + tn else 0.0,
+            "dog": _sayi((tp + tn) / len(y)) if len(y) else None}
+
+
+class WebPanel:
+    """http://localhost:PORT adresinde canlı izleme paneli (gazebo/panel/index.html)."""
+    SERI = ["t", "snr", "sinr", "jsr", "pdr", "teslim", "p_rf", "etiket", "pdr_t"]
+
+    def __init__(self, port, tau, ref_pdr):
+        self.durum = {"son": None}
+        self.kilit = threading.Lock()
+        self.tau, self.ref_pdr = tau, ref_pdr
+        html = open(os.path.join(KOK, "gazebo", "panel", "index.html"), "rb").read()
+        panel = self
+
+        class Isleyici(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                if self.path.startswith("/veri"):
+                    with panel.kilit:
+                        govde = json.dumps(panel.durum, ensure_ascii=False).encode()
+                    tip = "application/json; charset=utf-8"
+                else:
+                    govde, tip = html, "text/html; charset=utf-8"
+                self.send_response(200)
+                self.send_header("Content-Type", tip)
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(govde)
+
+        self.sunucu = ThreadingHTTPServer(("127.0.0.1", port), Isleyici)
+        threading.Thread(target=self.sunucu.serve_forever, daemon=True).start()
+        self.url = f"http://localhost:{port}"
+        print(f"Canlı panel: {self.url}  (tarayıcı açılmazsa bu adresi elle açın)")
+        try:
+            webbrowser.open(self.url)
+        except Exception:
+            pass
+
+    def guncelle(self, K, fazlar, sayac, bitti=False):
+        d = pd.DataFrame(K)
+        son = d.iloc[-1].to_dict()
+        g = d.tail(240)
+        seri = {k: [_sayi(v) for v in g[k].values] for k in self.SERI}
+        seri["jsr"] = [_sayi(v) if a else None for v, a in zip(g.jsr.values, g.jammer_acik.values)]
+        tablo = []
+        for s in dict.fromkeys(d.senaryo):
+            x = d[d.senaryo == s]
+            poz, neg = x[x.etiket == 1], x[x.etiket == 0]
+            tablo.append({"s": s, "n": len(x), "jsr": _sayi(x.jsr.mean()) if x.jammer_acik.any() else None,
+                          "sinr": _sayi(x.sinr.mean()), "kayip": _sayi(x.kayip_db.mean()), "pdr": _sayi(x.pdr.mean()),
+                          "teslim": _sayi(x.teslim.mean()), "gecikme": _sayi(x.gecikme.mean()),
+                          "rf_duy": _sayi(poz.rf.mean()) if len(poz) else None,
+                          "rf_far": _sayi(neg.rf.mean()) if len(neg) else None,
+                          "pdr_duy": _sayi(poz.pdr_t.mean()) if len(poz) else None,
+                          "pdr_far": _sayi(neg.pdr_t.mean()) if len(neg) else None})
+        iz = [[float(a), float(b)] for a, b in zip(d.jx.values[-300:], d.jy.values[-300:])]
+        veri = {"son": {k: (_sayi(v) if isinstance(v, (int, float, np.floating, np.integer)) and not isinstance(v, bool)
+                            else (bool(v) if isinstance(v, (bool, np.bool_)) else v)) for k, v in son.items()},
+                "seri": seri, "fazlar": fazlar, "tablo": tablo, "iz": iz, "adlar": ADLAR, "tau": self.tau,
+                "ref_pdr": self.ref_pdr, "sayac": sayac, "bitti": bitti,
+                "km": {"rf": _km(d.etiket, d.rf), "pdr": _km(d.etiket, d.pdr_t)}}
+        with self.kilit:
+            self.durum = veri
+
+
 # ----------------------------------------------------------------- ana döngü
 def main():
     M = model_hazirla()
@@ -345,6 +436,8 @@ def main():
     if gz is not None:
         gz.halkalar()
     panel = Panel()
+    web = WebPanel(ARG.port, float(pdr.tau), 0.80) if ARG.panel == "web" else None
+    fazlar, sayac = [], {"gonderilen": 0, "ilk_kayip": 0, "kurtarilan": 0, "kalici": 0, "yeniden": 0, "pencere": 0}
     rng = np.random.default_rng(ARG.tohum)
     K = []                                  # pencere kayıtları
     t_sim, kip = 0.0, 0
@@ -355,6 +448,7 @@ def main():
         while True:
             for s, ortam, bas, bit in AKIS:
                 panel.faz_basladi(t_sim, s)
+                fazlar.append({"t": t_sim, "s": s})
                 tampon, onceki, ofset = None, None, 0
                 jx0, jy0 = saldirgan_konum(bas, bit, 0.0)
                 for i in range(ARG.faz_suresi):
@@ -371,6 +465,11 @@ def main():
                     k = grup_benzet(s, d, jsr, ortam, RL_DIP, n, rng)
                     k = {a: np.asarray(v)[-ADIM_PAKET:] for a, v in k.items()}
                     ofset += ADIM_PAKET
+                    sayac["gonderilen"] += ADIM_PAKET
+                    sayac["ilk_kayip"] += int(ADIM_PAKET - k["ilk_gonderim_ok"].sum())
+                    sayac["kurtarilan"] += int(((k["teslim"] == 1) & (k["ilk_gonderim_ok"] == 0)).sum())
+                    sayac["kalici"] += int(ADIM_PAKET - k["teslim"].sum())
+                    sayac["yeniden"] += int(k["gonderim"].sum() - ADIM_PAKET)
                     tampon = k if tampon is None else {a: np.concatenate([tampon[a], k[a]])[-W:] for a in k}
                     t_sim += float(np.sum(k["gecikme_s"]))
                     if len(tampon["paket"]) < W:
@@ -388,9 +487,16 @@ def main():
                              "d": d, "dj": dj, "jammer_acik": acik, "jsr": jsr,
                              "sinr": float(np.mean(tampon["sinr_gercek_db"])), **{f: w[f] for f in OZNITELIKLER},
                              "etiket": int(w["etiket"]), "p_rf": p_rf, "rf": int(p_rf >= ALARM_ESIK), "pdr_t": pdr_t,
-                             "pdr": w["F4_pdr"]}
+                             "pdr": w["F4_pdr"], "snr": float(np.mean(tampon["snr_gercek_db"])),
+                             "teslim": float(np.mean(tampon["teslim"])), "gecikme": float(np.mean(tampon["gecikme_s"])),
+                             "gonderim": float(np.mean(tampon["gonderim"]))}
+                    kayit["kayip_db"] = kayit["snr"] - kayit["sinr"]
                     K.append(kayit)
-                    panel.ciz(K, kayit)
+                    sayac["pencere"] += 1
+                    if web is not None:
+                        web.guncelle(K, fazlar, sayac)
+                    else:
+                        panel.ciz(K, kayit)
                     if gz is not None:
                         yaw_j = math.atan2(jy - jy0, jx - jx0) if (jx, jy) != (jx0, jy0) else 0.0
                         jx0, jy0 = jx, jy
@@ -414,6 +520,8 @@ def main():
         d.to_csv(csv, index=False)
         png = csv.replace(".csv", ".png")
         try:
+            if web is not None:
+                panel.ciz(K, K[-1])
             panel.fig.savefig(png, dpi=150, bbox_inches="tight")
         except Exception:
             png = "(pencere kapandığı için kaydedilemedi)"
@@ -423,7 +531,15 @@ def main():
               f"yanlış alarm {(neg.rf == 1).mean() if len(neg) else float('nan'):.3f} | "
               f"PDR eşiği duyarlılık {(poz.pdr_t == 1).mean() if len(poz) else float('nan'):.3f}, "
               f"yanlış alarm {(neg.pdr_t == 1).mean() if len(neg) else float('nan'):.3f}")
-    if not panel.kapandi:
+    if web is not None and K:
+        web.guncelle(K, fazlar, sayac, bitti=True)
+        print(f"Panel {web.url} adresinde son hâliyle açık. Çıkmak için Ctrl+C.")
+        try:
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass
+    elif not panel.kapandi:
         print("Pencereyi kapatarak çıkabilirsiniz.")
         plt.ioff(); plt.show()
 

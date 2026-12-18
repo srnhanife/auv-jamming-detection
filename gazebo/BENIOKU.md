@@ -22,7 +22,19 @@ ikinci pencere ise analiz grafiklerini çizer.
 - Araç etiketleri ve durum yazısı da gönderilir. Ancak ogre (1) motorunda yazı işaretçileri bazı sürümlerde görünmeyebilir; bu durumda bilgi analiz panelindedir.
 - Ölçek yalnızca görseldir: yatayda 1 Gazebo metresi 100 m'ye, düşeyde 20 m'ye karşılık gelir.
 
-**Analiz penceresi**
+**Canlı izleme paneli (tarayıcı, varsayılan)**
+- Betik başlayınca `http://localhost:8765` adresinde koyu temalı bir panel açılır. Tarayıcı kendiliğinden açılmazsa adresi elle açın ve Gazebo penceresinin yanına yerleştirin.
+- Üst şeritte anlık değerler var: saldırgan mesafesi, JSR, SINR, karıştırma kaybı (SNR − SINR), ilk gönderim PDR'si, ARQ sonrası teslim ve ARQ kazancı, gecikme, RF olasılığı ve alarm durumu.
+- Canlı grafikler:
+  - konum haritası;
+  - kanal kalitesi (SNR ile SINR arasındaki kırmızı alan karıştırma kaybını gösterir);
+  - paket teslimi;
+  - tespit: RF olasılığı, gerçek etiket ve PDR eşiği kararı.
+- RF ve PDR eşiği için karışıklık matrisleri ve metrikler (makro F1, duyarlılık, yanlış alarm, doğruluk) gösterilir.
+- Paket sayaçları ve senaryo bazında özet tablosu da paneldedir.
+- Eski matplotlib penceresini kullanmak için betiği `--panel mpl` ile başlatın.
+
+**Analiz penceresi (`--panel mpl`)**
 - Üstten görünüm haritası.
 - Gerçek SINR ve geometriden hesaplanan JSR.
 - PDR, RF olasılığı ve gerçek etiket.
