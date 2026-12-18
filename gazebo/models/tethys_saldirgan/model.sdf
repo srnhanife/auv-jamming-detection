@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!-- Saldirgan (karistirici) AUV (koyu gri-kirmizi)
+     Gövde ağı: MBARI Tethys LRAUV (osrf/lrauv, Apache 2.0; bkz. tethys_ortak/LICENSE). Yalnızca görsel. -->
+<sdf version="1.8">
+  <model name="tethys_saldirgan">
+    <link name="govde">
+      <gravity>false</gravity>
+      <visual name="govde">
+        <!-- ağ -X yönüne bakar; +X'e çevirmek için 180 derece döndürülür, 3 kat büyütülür -->
+        <pose>0.74 0 0 0 0 3.14159</pose>
+        <geometry><mesh><uri>model://tethys_ortak/meshes/tethys.dae</uri><scale>3 3 3</scale></mesh></geometry>
+        <material><ambient>0.12 0.12 0.14 1</ambient><diffuse>0.18 0.18 0.2 1</diffuse><specular>0.4 0.4 0.4 1</specular></material>
+      </visual>
+      <visual name="bant"><pose>-0.9 0 0 0 1.5708 0</pose><geometry><cylinder><radius>0.48</radius><length>0.35</length></cylinder></geometry>
+        <material><ambient>0.8 0 0 1</ambient><diffuse>0.9 0.05 0.05 1</diffuse><emissive>0.4 0 0 1</emissive></material></visual>
+      <visual name="verici_dizisi"><pose>0.45 0 0.6 0 1.5708 0</pose><geometry><cylinder><radius>0.15</radius><length>1.3</length></cylinder></geometry>
+        <material><ambient>0.6 0 0 1</ambient><diffuse>0.8 0.05 0.05 1</diffuse><emissive>0.5 0 0 1</emissive></material></visual>
+    </link>
+  </model>
+</sdf>

@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+gazebo/kayitlar/
+gazebo/model_onbellek.joblib
+.venv/
+__pycache__/

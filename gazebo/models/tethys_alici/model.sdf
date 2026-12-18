@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!-- Alici AUV (beyaz-yesil)
+     Gövde ağı: MBARI Tethys LRAUV (osrf/lrauv, Apache 2.0; bkz. tethys_ortak/LICENSE). Yalnızca görsel. -->
+<sdf version="1.8">
+  <model name="tethys_alici">
+    <link name="govde">
+      <gravity>false</gravity>
+      <visual name="govde">
+        <!-- ağ -X yönüne bakar; +X'e çevirmek için 180 derece döndürülür, 3 kat büyütülür -->
+        <pose>0.74 0 0 0 0 3.14159</pose>
+        <geometry><mesh><uri>model://tethys_ortak/meshes/tethys.dae</uri><scale>3 3 3</scale></mesh></geometry>
+        <material><ambient>0.75 0.8 0.78 1</ambient><diffuse>0.85 0.9 0.88 1</diffuse><specular>0.6 0.6 0.6 1</specular></material>
+      </visual>
+      <visual name="bant"><pose>-0.9 0 0 0 1.5708 0</pose><geometry><cylinder><radius>0.48</radius><length>0.35</length></cylinder></geometry>
+        <material><ambient>0 0.6 0.25 1</ambient><diffuse>0 0.7 0.3 1</diffuse></material></visual>
+      <visual name="hidrofon"><pose>0.9 0 0.55 0 0 0</pose><geometry><cylinder><radius>0.12</radius><length>0.3</length></cylinder></geometry>
+        <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.15 0.15 0.15 1</diffuse></material></visual>
+      <!-- hidrofon dizisi (alıcı): dikey çubuk üzerinde 4 eleman -->
+      <visual name="hidrofon_cubuk"><pose>0.3 0 1.1 0 0 0</pose>
+        <geometry><cylinder><radius>0.04</radius><length>1.4</length></cylinder></geometry>
+        <material><ambient>0.2 0.2 0.2 1</ambient><diffuse>0.3 0.3 0.3 1</diffuse></material></visual>
+      <visual name="hidrofon_0"><pose>0.3 0 0.55 0 0 0</pose>
+        <geometry><sphere><radius>0.11</radius></sphere></geometry>
+        <material><ambient>0.1 0.9 0.6 1</ambient><diffuse>0.2 1 0.7 1</diffuse><emissive>0.05 0.6 0.4 1</emissive></material></visual>
+      <visual name="hidrofon_1"><pose>0.3 0 0.90 0 0 0</pose>
+        <geometry><sphere><radius>0.11</radius></sphere></geometry>
+        <material><ambient>0.1 0.9 0.6 1</ambient><diffuse>0.2 1 0.7 1</diffuse><emissive>0.05 0.6 0.4 1</emissive></material></visual>
+      <visual name="hidrofon_2"><pose>0.3 0 1.25 0 0 0</pose>
+        <geometry><sphere><radius>0.11</radius></sphere></geometry>
+        <material><ambient>0.1 0.9 0.6 1</ambient><diffuse>0.2 1 0.7 1</diffuse><emissive>0.05 0.6 0.4 1</emissive></material></visual>
+      <visual name="hidrofon_3"><pose>0.3 0 1.60 0 0 0</pose>
+        <geometry><sphere><radius>0.11</radius></sphere></geometry>
+        <material><ambient>0.1 0.9 0.6 1</ambient><diffuse>0.2 1 0.7 1</diffuse><emissive>0.05 0.6 0.4 1</emissive></material></visual>
+    </link>
+    <!-- akıcı hareket: canli_analiz.py /model/<ad>/cmd_vel konusuna hız gönderir -->
+    <plugin filename="ignition-gazebo-velocity-control-system" name="ignition::gazebo::systems::VelocityControl"/>
+  </model>
+</sdf>
